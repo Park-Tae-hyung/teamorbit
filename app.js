@@ -244,7 +244,7 @@ function page(i){
 }
 
 function setup(names=state.teams){
- pop('팀 설정','<p>한 기기를 번갈아 사용해요. 1팀부터 8팀까지 참가할 수 있어요.</p><form id="teamform"><div id="teamfields">'+names.map((v,i)=>'<div class="teamrow"><label for="tm'+i+'">'+(i+1)+'</label><input id="tm'+i+'" required maxlength="14" autocomplete="off" type="text" aria-label="'+(i+1)+'팀 이름" value="'+esc(v)+'"><button class="util" type="button" data-remove="'+i+'" aria-label="'+(i+1)+'팀 삭제" '+(names.length===1?'disabled':'')+'>'+icon('Minus',20)+'</button></div>').join('')+'</div><p id="teamerror" role="alert"></p><div class="controls"><button type="button" class="secondary" data-act="addteam" '+(names.length>=8?'disabled':'')+'>'+icon('Plus',18)+'팀 추가</button><button class="primary" type="submit">설정 저장</button></div><p class="minor">점수는 팀 이름별로 남아요. 이름을 바꾸면 새 팀으로 시작해요.</p></form>')
+ pop('팀 설정','<p>QR 팀 대전과 한 기기 플레이에 사용할 팀 이름을 정하세요. 1팀부터 8팀까지 참가할 수 있어요.</p><form id="teamform"><div id="teamfields">'+names.map((v,i)=>'<div class="teamrow"><label for="tm'+i+'">'+(i+1)+'</label><input id="tm'+i+'" required maxlength="14" autocomplete="off" type="text" aria-label="'+(i+1)+'팀 이름" value="'+esc(v)+'"><button class="util" type="button" data-remove="'+i+'" aria-label="'+(i+1)+'팀 삭제" '+(names.length===1?'disabled':'')+'>'+icon('Minus',20)+'</button></div>').join('')+'</div><p id="teamerror" role="alert"></p><div class="controls"><button type="button" class="secondary" data-act="addteam" '+(names.length>=8?'disabled':'')+'>'+icon('Plus',18)+'팀 추가</button><button class="primary" type="submit">설정 저장</button></div><p class="minor">점수는 팀 이름별로 남아요. 이름을 바꾸면 새 팀으로 시작해요.</p></form>')
  $('#teamform').onsubmit=e=>{
  e.preventDefault();const teams=teamNames()
  if(teams.some(n=>!n)||new Set(teams).size!==teams.length){$('#teamerror').textContent='모든 팀의 이름을 서로 다르게 입력해 주세요.';return}
@@ -264,10 +264,10 @@ function sync(){
  $$('.audio').forEach(b=>{b.innerHTML=icon(state.muted?'VolumeX':'Volume2');b.title=b.ariaLabel=state.muted?'소리 켜기':'소리 끄기'})
  $$('.fs').forEach(b=>{b.innerHTML=icon(document.fullscreenElement?'Minimize':'Maximize',20);b.title=b.ariaLabel=document.fullscreenElement?'전체 화면 종료':'전체 화면';b.hidden=!document.fullscreenEnabled})
 }
-function begin(g,n){
+function begin(g,n,online=null){
  if(!active)scrollY0=window.scrollY
  controller?.abort();active=g;currentTeam=n;done=false;controller=new AbortController()
- const {signal}=controller,team=state.teams[n]
+ const {signal}=controller,team=online?.team??state.teams[n]
  $('#lobby').hidden=true;$('#play').hidden=false
  $('#play').innerHTML='<div class="roundtop"><img alt="" src="assets/mark.svg"><strong>'+g.title+'</strong><span class="teamname">'+(course?(course.index+1)+'/3 · ':'')+esc(team)+'</span>'+(devices[g.id]?'<button class="util" aria-label="동작 설정" title="동작 설정" data-act="sensors">'+icon('Smartphone',21)+'</button>':'')+'<button class="audio util" data-act="sound"></button><button class="fs util" data-act="full"></button><button class="util" aria-label="플레이 방법" title="플레이 방법" data-act="help">'+icon('CircleHelp')+'</button><button class="circle" aria-label="게임 나가기" data-act="leave">'+icon('X',20)+'</button></div><section id="game" style="--cover:url('+g.art+')"></section>'
  sync();phone.refresh();const root=$('#game')
@@ -277,6 +277,7 @@ function begin(g,n){
   const sensorButton=$('.roundtop [data-act="sensors"]')
   if(sensorButton)sensorButton.hidden=true
   score=Math.round(Math.min(100,Math.max(0,Number(score)||0)))
+  if(online){online.finish(score,summary);return}
   state.scores.push({id:g.id,team,score});save();sound(score>40?'win':'hit')
   if(runningEpisode)return epFinish(g,n,score,summary,root)
   const next=(n+1)%state.teams.length
@@ -285,10 +286,10 @@ function begin(g,n){
   root.innerHTML='<section class="resultbox"><div><span class="bigicon">'+icon('Trophy',68)+'</span><h2>'+esc(team)+' · '+g.title+'</h2><div class="points">'+score+'점</div><p>'+esc(summary)+'</p>'+tally+'<div class="controls"><button class="secondary" data-act="retry">'+icon('RotateCcw',18)+'다시 도전</button>'+(course&&course.index<2?'<button class="primary" data-act="nextleg">다음 게임'+icon('ChevronRight',17)+'</button>':state.teams.length>1?'<button class="primary" data-act="nextteam">'+esc(state.teams[next])+' 차례</button>':'')+'</div><button data-act="closegame">게임 목록으로</button></div></section>'
   root.scrollTop=0
  }
- try{g.run({game:g.series===38||g.series===40?{...g,id:g.series}:g,records:epScore(team),root,team,sensors:phone.bind(signal),teams:[...state.teams],signal,sound,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
+ try{g.run({game:g.series===38||g.series===40?{...g,id:g.series}:g,records:online?.records??epScore(team),root,team,sensors:phone.bind(signal),teams:online?.teams??[...state.teams],signal,sound,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
 }
 function closegame(){
- controller?.abort();phone.stop();active=null;course=null;done=false;modal.close();$('#play').hidden=true;$('#play').replaceChildren();$('#lobby').hidden=false;runningEpisode=false;if(edition)epOpen(edition.id,false);catalog();sync();lastChange=performance.now();window.scrollTo(0,scrollY0)
+ controller?.abort();phone.stop();active=null;course=null;done=false;modal.close();$('#play').hidden=true;$('#play').replaceChildren();$('#lobby').hidden=false;runningEpisode=false;if(edition)epOpen(edition.id,false);catalog();sync();lastChange=performance.now();window.scrollTo(0,scrollY0);if(livePlaying){livePlaying=false;liveReturn()}
 }
 const actions={
  epLaunch:()=>{epTeam=epStart;runningEpisode=true;course=null;entering=true;try{modal.close();begin(epSingle,epTeam)}finally{entering=false}},
@@ -311,7 +312,7 @@ const actions={
  sensors:()=>{pop('휴대폰 동작',phoneInfo(active.id)+'<p class="minor">편하게 잡은 상태에서 연결하세요. 동작 정보는 기기에서만 처리해요. 게임이 끝나거나 화면을 벗어나면 연결을 꺼요. 설정 중에도 일부 게임의 시간은 흐를 수 있어요.</p><div class="controls"><button class="primary" data-act="back">돌아가기</button></div>');phone.refresh()},
  connect:()=>{if(phone.isOn()||phone.isPending())phone.stop();else phone.connect($('#gyro').dataset.mode)},
  zero:()=>phone.calibrate(),
- retry:()=>{modal.close();begin(active,currentTeam)},nextteam:()=>{intro(course?course.ids[0]:active.id,(currentTeam+1)%state.teams.length);if(course)page(1)},
+ retry:()=>{modal.close();if(livePlaying)closegame();else begin(active,currentTeam)},nextteam:()=>{intro(course?course.ids[0]:active.id,(currentTeam+1)%state.teams.length);if(course)page(1)},
  help:()=>pop(active.title,steps(active)+'<p class="minor">일부 활동은 설명을 보는 중에도 시간이 흐릅니다.</p><div class="controls"><button class="primary" data-act="back">확인</button></div>'),
  leave:()=>done?closegame():pop('게임에서 나갈까요?','<p>지금까지 진행한 이번 판의 점수는 저장되지 않아요.</p><div class="controls"><button class="secondary" data-act="closegame">나가기</button><button class="primary" data-act="back">계속하기</button></div>'),closegame
 }
@@ -363,3 +364,12 @@ function deepLink(){
 }
 window.addEventListener('hashchange',deepLink)
 deepLink()
+
+let livePlaying=false,liveReturn=()=>{}
+import {rooms} from './room.js?v=4'
+rooms({$,esc,byId,games,editions,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
+ play(g,opts,back){
+  course=null;runningEpisode=false;liveReturn=back;livePlaying=true
+  begin(g,0,opts)
+ },stop(){if(livePlaying)closegame();else phone.stop()},sound})
+
