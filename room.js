@@ -43,7 +43,7 @@ function connect(key,priv,pub,topic,isHost,receive,status){
 export function rooms({$,esc,byId,games,editions,teams,setup,play,stop,phoneInfo,refresh,sound}){
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname,btn=(id,s,cl='')=>'<button class="'+cl+'" id="lr'+id+'">'+s+'</button>'
+ const base=location.origin+location.pathname+'?v=41',btn=(id,s,cl='')=>'<button class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const notice='실명 없이 참가 번호만 사용합니다. 공개 중계 서비스 EMQX·HiveMQ로 팀과 점수를 암호화해 전송합니다. 실제 이름 대신 별칭을 사용하세요. 초대 링크는 참가자끼리만 공유하세요.'
  const launch=$('#liveLaunch')
  let clean=()=>{}
