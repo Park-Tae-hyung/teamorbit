@@ -1,11 +1,13 @@
+import {events,methods,template,tally,order,start,finish,report} from './league.js?v=5'
+import {duels} from './duels.js?v=5'
 // Host-authoritative rounds. QR keys stay in the URL fragment.
 const enc=new TextEncoder(),dec=new TextDecoder()
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
 const bytes=s=>Uint8Array.from(atob(s.replaceAll('_','/').replaceAll('-','+')),x=>x.charCodeAt(0))
 const rand=n=>crypto.getRandomValues(new Uint8Array(n))
 const signAlg={name:'ECDSA',hash:'SHA-256'},ec={name:'ECDSA',namedCurve:'P-256'}
-const read=k=>{try{return JSON.parse(sessionStorage.getItem('orbit4:'+k))}catch{return null}}
-const write=(k,v)=>{try{sessionStorage.setItem('orbit4:'+k,JSON.stringify(v))}catch{}}
+const read=k=>{try{return JSON.parse(sessionStorage.getItem('orbit5:'+k))}catch{return null}}
+const write=(k,v)=>{try{sessionStorage.setItem('orbit5:'+k,JSON.stringify(v))}catch{}}
 const brokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']
 function connect(key,priv,pub,topic,isHost,receive,status){
  let dead=false,channels=new Set(),all=new Set()
@@ -40,46 +42,85 @@ function connect(key,priv,pub,topic,isHost,receive,status){
   for(const c of channels)try{c.send(topic+(isHost?'/out':'/in'),frame,0,false)}catch{}
  },close(){dead=true;for(const c of all)try{c.disconnect()}catch{};channels.clear()}}
 }
-export function rooms({$,esc,byId,games,editions,teams,setup,play,stop,phoneInfo,refresh,sound}){
+const colors=['#6fb6ff','#ff7986','#52e7bb','#ffd571','#c599ff','#ff995e','#58deff','#ff90ce','#a0ee7d','#919bff','#f6eb8d','#96d5cc']
+const channelName='teamorbit/v5/'
+function restoreMember(secret){
+ let recent=read(secret)
+ try{
+  const old=JSON.parse(localStorage.getItem('orbit-player-'+secret))
+  if(old?.expires>Date.now())recent=old
+  for(const k of Object.keys(localStorage).filter(k=>k.startsWith('orbit-player-'))){
+   if(JSON.parse(localStorage.getItem(k))?.expires<Date.now())localStorage.removeItem(k)
+  }
+ }catch{}
+ return recent||{id:b64(rand(10)),choice:null,records:{}}
+}
+function keepMember(secret,me){
+ write(secret,me)
+ try{localStorage.setItem('orbit-player-'+secret,JSON.stringify({...me,expires:Date.now()+12*3600000}))}catch{}
+}
+export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refresh,sound}){
+ const game=id=>duels.find(d=>d.id===+id)||byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=41',btn=(id,s,cl='')=>'<button class="'+cl+'" id="lr'+id+'">'+s+'</button>'
- const notice='실명 없이 참가 번호만 사용합니다. 공개 중계 서비스 EMQX·HiveMQ로 팀과 점수를 암호화해 전송합니다. 실제 이름 대신 별칭을 사용하세요. 초대 링크는 참가자끼리만 공유하세요.'
- const launch=$('#liveLaunch')
+ const base=location.origin+location.pathname+'?v=5'
+ const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
+ const art=id=>'<img src="'+game(id).art+'" alt="">'
+ const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
+ const on=(id,fn)=>{const el=$('#lr'+id);if(el)el.onclick=fn}
+ const ring=i=>'<i style="background:'+colors[i]+'"></i>'
  let clean=()=>{}
- function hide(){clean();clean=()=>{};root.hidden=true;root.replaceChildren();$('#lobby').hidden=false;history.replaceState(null,'',base);window.scrollTo(0,0)}
+ function hide(){
+  clean();clean=()=>{};root.hidden=true;root.replaceChildren();$('#lobby').hidden=false;history.replaceState(null,'',base);window.scrollTo(0,0)
+ }
  function show(body){
   $('#lobby').hidden=true;root.hidden=false;window.scrollTo(0,0)
-  root.innerHTML='<div class="lrWrap"><div class="lrHead"><b>TEAM ORBIT　/　LIVE</b>'+btn('Exit','나가기')+'</div>'+body+'</div>'
-  $('#lrExit').onclick=hide
+  root.innerHTML='<div class="lrWrap"><div class="lrHead"><b><img src="assets/mark.svg" width="34" alt=""> TEAM ORBIT <em>LIVE</em></b>'+btn('Exit','나가기')+'</div>'+body+'</div>'
+  on('Exit',hide)
  }
+ function error(){clean();show('<h2>방을 열지 못했어요</h2><p>최신 초대 QR을 다시 스캔해 주세요. 인터넷 연결과 브라우저 저장 기능을 확인하세요.</p>')}
  function home(){
-  if(!window.Paho||!window.qrcode||!crypto.subtle)return show('<h2>연결 모듈을 불러올 수 없습니다.</h2><p>HTTPS 주소를 Safari 또는 Chrome에서 새로 열어 주세요.</p>')
-  show('<div class="lrIntro"><small>LIVE SESSION</small><h1>QR 팀 대전</h1><p>진행자는 이 화면을 띄워 두세요. 참가자는 휴대폰 카메라로 QR을 스캔하고 각자 게임에 도전합니다.</p><article><h3>'+teams().length+'개 팀</h3><p>'+teams().map(esc).join(' · ')+'</p>'+btn('Setup','팀 이름 · 개수 변경')+'</article>'+btn('Create','진행자 방 만들기','lrMain')+'<p>참가자는 진행자가 보여 주는 QR 또는 초대 링크로 입장하세요.</p><small>'+notice+'</small></div>')
-  $('#lrSetup').onclick=()=>{setup();$('#modal').addEventListener('close',home,{once:true})}
-  $('#lrCreate').onclick=async e=>{
-   e.target.disabled=true
+  if(!window.Paho||!window.qrcode||!crypto.subtle)return error()
+  const preset=read('draft')||{title:'',teams:[...teams()]}
+  let names=preset.teams.slice();if(names.length<2)names.push('레드 팀')
+  show('<div class="lrIntro"><div class="lrHero"><small>TEACHER　 /　 01</small><h1>QR 팀 대전</h1><p>방을 만들면 참가용 QR이 나와요.<br>학생들이 입장하는 동안 경기 순서를 정하세요.</p></div>'+
+   '<form id="lrForm"><label>행사 이름<input id="lrTitle" value="'+esc(preset.title)+'" maxlength="32" placeholder="예) 천안여고 AI 박람회"></label>'+
+   '<div class="lrow"><b>참가 팀</b><select id="lrCount" aria-label="팀 수">'+Array.from({length:11},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'팀</option>').join('')+'</select>'+btn('Class','반 이름')+btn('Group','모둠 이름')+'</div><div id="lrNames"></div>'+
+   '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">교사 방 만들기　→</button><small>'+notice+'</small></form></div>')
+  const count=$('#lrCount')
+  count.value=names.length
+  function renderNames(){
+   $('#lrNames').innerHTML=names.map((v,i)=>'<label>'+ring(i)+'<input maxlength="14" required aria-label="'+(i+1)+'팀 이름" value="'+esc(v)+'"></label>').join('')
+   ;[...$('#lrNames').querySelectorAll('input')].forEach((el,i)=>el.oninput=()=>{names[i]=el.value})
+  }
+  renderNames()
+  count.onchange=()=>{names=Array.from({length:+count.value},(_,i)=>names[i]??(i+1)+'팀');renderNames()}
+  for(const [id,label] of [['Class','반'],['Group','모둠']])on(id,()=>{names=names.map((_,i)=>(i+1)+label);renderNames()})
+  $('#lrForm').onsubmit=async e=>{
+   e.preventDefault()
+   const group=names.map(v=>v.trim()),title=$('#lrTitle').value.trim()
+   if(group.includes('')||new Set(group).size!==group.length){$('#lrError').textContent='팀 이름을 빠짐없이 서로 다르게 입력해 주세요.';return}
+   $('#lrCreate').disabled=true
+   write('draft',{title,teams:group})
    try{
     const pair=await crypto.subtle.generateKey(ec,true,['sign','verify']),secret=b64(rand(32)),pub=b64(await crypto.subtle.exportKey('raw',pair.publicKey))
-    const host={secret,pub,priv:await crypto.subtle.exportKey('jwk',pair.privateKey),teams:[...teams()],round:0,game:230,phase:'wait',members:{},total:teams().map(()=>0),seq:0}
+    const host={secret,pub,priv:await crypto.subtle.exportKey('jwk',pair.privateKey),teams:group,title,event:0,plan:template(0,5),method:'sum',history:[],round:0,game:401,phase:'wait',members:{},total:group.map(()=>0),seq:0}
     const tag=b64(rand(9));write(tag,host);history.replaceState(null,'',base+'#host='+tag);await run(host,tag)
-   }catch(e){console.error(e.stack);error()}
+   }catch(e){console.error(e);error()}
   }
  }
- function error(){clean();show('<h2>방을 열지 못했습니다</h2><p>진행자 탭을 유지하고 최신 초대 QR을 다시 스캔해 주세요. 브라우저의 저장 기능과 인터넷 연결을 확인하세요.</p>')}
- launch.onclick=home
+ $('#liveLaunch').onclick=()=>{history.replaceState(null,'',base+'#teacher');home()}
  async function run(config,tag,preferred=-1){
   const {secret,pub}=config,H=!!config.priv
   if(!window.Paho||!window.qrcode)throw Error()
   const key=await crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['encrypt','decrypt'])
   const verify=await crypto.subtle.importKey('raw',bytes(pub),ec,false,['verify'])
   const priv=H?await crypto.subtle.importKey('jwk',config.priv,ec,false,['sign']):null
-  const topic='teamorbit/v4/'+b64(await crypto.subtle.digest('SHA-256',bytes(secret))).slice(0,26)
-  const me=H?null:read(secret)||{id:b64(rand(10)),choice:null,records:{}}
+  const topic=channelName+b64(await crypto.subtle.digest('SHA-256',bytes(secret))).slice(0,26)
+  const me=H?null:restoreMember(secret)
   const pid=H?null:b64(await crypto.subtle.digest('SHA-256',enc.encode(me.id))).slice(0,18)
-  let s=H?config:null,online=0,seen=0,playing=false,closed=false,net,dirty,qrTeam=-1,last='',tick,seq=-1,invite=''
-  let selected=H?s.game:230
-  const mine=()=>s?.members[pid],players=()=>Object.values(s.members),save=()=>H?write(tag,s):write(secret,me)
+  let s=H?config:null,online=0,seen=0,playing=false,closed=false,net,dirty,qrTeam=-1,last='',tick,seq=-1,invite='',celebrated=false
+  const mine=()=>s?.members[pid],players=()=>Object.values(s.members),save=()=>H?write(tag,s):keepMember(secret,me)
   const age=()=>Date.now()-seen
   const send=()=>{
    if(closed||!net)return
@@ -90,11 +131,11 @@ export function rooms({$,esc,byId,games,editions,teams,setup,play,stop,phoneInfo
    }
    if(me.choice!==null)return net.send({id:me.id,choice:me.choice,round:me.round,score:me.score})
   }
-  function publish(){save();draw();clearTimeout(dirty);dirty=setTimeout(send,150)}
+  function publish(){save();draw();clearTimeout(dirty);dirty=setTimeout(send,120)}
   async function receive(o){
    if(!o||closed)return
    if(H){
-    if(s.phase==='end'||!/^[-\w]{14}$/.test(o.id)||!Number.isInteger(o.choice)||o.choice< -1||o.choice>=s.teams.length)return
+    if(s.phase==='end'||typeof o.id!=='string'||!/^[-\w]{14}$/.test(o.id)||!Number.isInteger(o.choice)||o.choice< -1||o.choice>=s.teams.length)return
     const player=b64(await crypto.subtle.digest('SHA-256',enc.encode(o.id))).slice(0,18)
     if(closed||s.phase==='end')return
     let m=s.members[player]
@@ -108,24 +149,15 @@ export function rooms({$,esc,byId,games,editions,teams,setup,play,stop,phoneInfo
      m.score=o.score;publish()
     }
    }else{
-    if(o.seq<=seq)return
+    if(!Number.isSafeInteger(o.seq)||o.seq<=seq)return
     seq=o.seq;seen=Date.now()
     const reset=s&&(o.round!==s.round||o.phase!=='play')
     s=o
     if(reset&&playing)stop()
-    if(mine()&&mine().score!=null&&me.round===s.round){me.records[s.game]=Math.max(me.records[s.game]||0,mine().score);save()}
+    if(mine()?.score!=null&&me.round===s.round){me.records[s.game]=Math.max(me.records[s.game]||0,mine().score);save()}
     draw()
    }
   }
-  const stats=()=>s.teams.map((name,i)=>{
-   const a=players().filter(m=>m.t===i),b=a.filter(m=>m.score!=null)
-   const avg=a.length?Math.round(b.reduce((v,m)=>v+m.score,0)/a.length*10)/10:0
-   return {name,i,count:a.length,n:b.length,avg,total:Math.round((s.total[i]+(s.phase==='play'?avg:0))*10)/10}
-  })
-  function ranks(){
-   return '<h3>팀 순위 <small>　'+players().length+'명 참가</small></h3>'+stats().sort((a,b)=>b.total-a.total).map((r,i)=>'<div class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+esc(r.name)+'</b><span>'+r.n+' / '+r.count+'명 제출</span><strong>'+r.total+'점</strong></div>').join('')+'<small>라운드별 팀 평균을 합산합니다. 미제출은 0점이며 한 사람당 첫 결과만 반영합니다.</small>'
-  }
-  const options=(list)=>list.map(g=>'<option value="'+g.id+'">'+esc(g.title)+'</option>').join('')
   function qr(){
    invite=base+'#join='+secret+'.'+pub+'.'+qrTeam
    const code=qrcode(0,'M');code.addData(invite);code.make()
@@ -136,99 +168,191 @@ export function rooms({$,esc,byId,games,editions,teams,setup,play,stop,phoneInfo
    const el=$('#lrNet')
    if(!el)return
    const ok=online&&(H||age()<15000)
-   el.textContent=ok?'● 연결됨':online?'진행자 신호 대기 중':'연결 중 · 지연되면 다른 네트워크로 전환하세요'
+   el.textContent=ok?'● 연결됨':online?'교사 신호 대기 중':'연결 중 · 지연되면 Wi-Fi 또는 데이터 연결을 확인하세요'
    el.style.color=ok?'#6eefd3':'#ffcb85'
-   for(let id of ['lrStart','lrPlay','lrJoin'])if($('#'+id))$('#'+id).disabled=!ok||(id==='lrStart'&&!players().length)
+   for(let id of ['lrStart','lrPlay','lrJoin','lrFinish'])if($('#'+id))$('#'+id).disabled=!ok||(id==='lrStart'&&(!players().length||!s.plan[s.round]))
+  }
+  function ranks(){
+   const rows=order(s),wait=s.phase==='wait'
+   const sent=players().filter(p=>p.score!=null).length
+   const max=Math.max(1,...rows.map(x=>x.total))
+   return '<div class="lrow"><h3>'+(wait?'참가 현황':s.phase==='end'?'최종 순위':'누적 순위')+'</h3><small>'+players().length+'명 참가</small></div>'+
+    (wait?'':'<p class="lsub">'+s.round+'차전　'+sent+' / '+players().length+'명 제출'+(sent===players().length?' · 전원 완료':'')+'</p>')+
+    rows.map(r=>'<div class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+ring(r.i)+(wait?'':(r.rank?r.rank+'위　':'') )+esc(r.name)+'</b><span>'+(wait?'':r.n+' / ')+r.count+'명</span>'+(wait?'':'<strong>'+(r.count?r.total+'점':'미참가')+'</strong>')+'<u style="--c:'+colors[r.i]+';width:'+(wait?0:r.total/max*100)+'%"></u></div>').join('')+
+    '<small>'+methods[s.method][0]+' · '+(wait?'첫 경기 시작 전 모든 팀의 인원을 확인하세요.':'미제출은 0점입니다. 차전별 첫 결과만 인정해요.')+'</small>'
+  }
+  function records(){
+   if(!s.history.length)return ''
+   return '<div class="lrTable"><table><caption>차전별 획득 점수</caption><thead><tr><th>종목</th>'+s.teams.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+s.history.map((r,i)=>'<tr><td>'+(i+1)+'. '+esc(game(r.id).title)+'</td>'+r.points.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'<tr><th>합계</th>'+s.total.map(x=>'<th>'+x+'</th>').join('')+'</tr></tbody></table></div>'
+  }
+  function agenda(){
+   return '<div class="lAgenda">'+s.plan.map((id,i)=>'<span class="'+(i<s.history.length?'past':i===(s.phase==='play'?s.round-1:s.round)?'up':'')+'">'+(i+1)+' · '+esc(game(id).title)+'</span>').join('')+'</div>'
+  }
+  function hostQR(){
+   return '<div class="lrInvite"><select id="lrTeam" aria-label="초대 팀"><option value="-1">공통 QR · 직접 선택 / 자동 배정</option>'+s.teams.map((t,i)=>'<option value="'+i+'">'+esc(t)+' 전용 QR</option>').join('')+'</select><button id="lrQR" aria-label="QR 확대"></button>'+btn('Copy','초대 링크 복사')+'<small>QR을 눌러 확대하세요. 첫 경기부터 신규 입장이 닫힙니다. 교사 화면을 계속 켜 두세요.</small></div>'
+  }
+  function qrEvents(){
+   $('#lrTeam').value=qrTeam;qr()
+   on('QR',()=>{const dialog=document.createElement('dialog');dialog.className='lrZoom';dialog.innerHTML='<b>'+esc($('#lrTeam').selectedOptions[0].text)+'</b>'+$('#lrQR').innerHTML+'<span>눌러서 닫기</span>';root.append(dialog);dialog.onclose=()=>dialog.remove();dialog.onclick=()=>dialog.close();dialog.showModal()})
+   $('#lrTeam').onchange=e=>{qrTeam=+e.target.value;qr()}
+   on('Copy',async e=>{try{await navigator.clipboard.writeText(invite);e.target.textContent='링크 복사 완료';setTimeout(()=>e.target.textContent='초대 링크 복사',1800)}catch{prompt('초대 링크를 복사하세요',invite)}})
+  }
+  function planEditor(){
+   const ev=events[s.event]
+   return '<small>경기 편성</small><h2>행사와 종목 선택</h2><div class="lSettings"><label>행사 유형<select id="lrEvent">'+events.map((e,i)=>'<option value="'+i+'" '+(s.event===i?'selected':'')+'>'+e.name+'</option>').join('')+'</select></label><label>득점 방식<select id="lrMethod">'+Object.entries(methods).map(([k,m])=>'<option value="'+k+'" '+(s.method===k?'selected':'')+'>'+m[0]+'</option>').join('')+'</select></label></div>'+
+    '<small id="lrHow">'+methods[s.method][1]+'</small><div class="lrow lrRounds"><b>경기 수</b>'+[3,5,7,10].map(n=>'<button data-count="'+n+'" aria-pressed="'+(s.plan.length===n)+'">'+n+'</button>').join('')+'<select id="lrLength" aria-label="경기 수">'+Array.from({length:27},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===s.plan.length?'selected':'')+'>'+(i+1)+'차전</option>').join('')+'</select></div>'+
+    '<div class="lrow"><b>'+ev.desc+'</b>'+btn('Shuffle','무작위')+btn('Reset','추천 복원')+'</div>'+slots(0)+btn('Start','1차전 시작　→','lrMain')+'<small>종목을 누르면 교체할 수 있어요. 한 게임을 여러 차전에 지정해도 됩니다.</small>'
+  }
+  function slots(from){
+   return '<div class="lSlots">'+s.plan.slice(from).map((id,j)=>{
+    const i=from+j,g=game(id)
+    return '<div><button data-slot="'+i+'">'+art(id)+'<span><small>'+(i+1)+'차전 · '+(g.id>400?'약 25초':(g.mins||1)+'분 내외')+'</small><b>'+esc(g.title)+'</b></span><em>변경</em></button>'+(i>from?'<button data-up="'+i+'" aria-label="'+(i+1)+'차전 위로">↑</button>':'')+'</div>'
+   }).join('')+'</div>'
+  }
+  function picker(i){
+   const dialog=document.createElement('dialog');dialog.className='lrPick'
+   const groups=[['행사 추천',events[s.event].ids],['신규 대전',duels.map(g=>g.id)],...editions.map(e=>[e.title,e.list]),['기본 90종',games.map(g=>g.id)]]
+   const all=[...new Set(groups.flatMap(x=>x[1]))]
+   dialog.innerHTML='<div class="lrow"><h3>'+(i+1)+'차전 종목 선택</h3>'+btn('Close','닫기')+'</div><input id="lrSearch" type="search" placeholder="전체 종목 검색" aria-label="전체 종목 검색"><div id="lrCats">'+groups.map(([n],k)=>'<button data-cat="'+k+'">'+n+'</button>').join('')+'</div><div id="lrChoices"></div>'
+   root.append(dialog);dialog.onclose=()=>dialog.remove();on('Close',()=>dialog.close())
+   const list=$('#lrChoices'),query=$('#lrSearch')
+   let k=0
+   function filter(){
+    const term=query.value.trim().toLowerCase()
+    dialog.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',!term&&+b.dataset.cat===k))
+    const ids=term?all.filter(id=>(game(id).title+' '+(game(id).desc||'')).toLowerCase().includes(term)):groups[k][1]
+    list.innerHTML=ids.map(id=>{
+     const g=game(id)
+     return '<button data-choice="'+id+'">'+art(id)+'<span><b>'+esc(g.title)+(s.plan[i]===id?' ✓':'')+'</b><small>'+esc(g.desc||g.rules[0])+'</small></span></button>'
+    }).join('')||'<p>일치하는 종목이 없습니다.</p>'
+    list.scrollTop=0
+   }
+   dialog.onclick=e=>{
+    const t=e.target.closest('button');if(!t)return
+    if(t.dataset.cat!=null){k=+t.dataset.cat;query.value='';filter()}
+    if(t.dataset.choice){s.plan[i]=+t.dataset.choice;dialog.close();publish()}
+   }
+   query.oninput=filter;filter();dialog.showModal()
+  }
+  function planEvents(){
+   const n=s.plan.length
+   function resize(m){
+    const previous=s.plan.slice(0,m),extra=events[s.event].ids.filter(id=>!previous.includes(id))
+    s.plan=previous.concat(extra).slice(0,m);publish()
+   }
+   if($('#lrEvent')){
+    $('#lrEvent').onchange=e=>{s.event=+e.target.value;s.plan=template(s.event,n);publish()}
+    $('#lrMethod').onchange=e=>{s.method=e.target.value;publish()}
+    $('#lrLength').onchange=e=>resize(+e.target.value)
+   }
+   root.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>resize(+b.dataset.count))
+   root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>picker(+b.dataset.slot))
+   root.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{let i=+b.dataset.up;[s.plan[i-1],s.plan[i]]=[s.plan[i],s.plan[i-1]];publish()})
+   on('Reset',()=>{s.plan=template(s.event,n);publish()})
+   on('Shuffle',()=>{
+    const arr=events[s.event].ids.filter(id=>!s.plan.slice(0,s.round).includes(id))
+    for(let k=arr.length-1;k>0;k--){let j=Math.floor(Math.random()*(k+1));[arr[j],arr[k]]=[arr[k],arr[j]]}
+    s.plan=s.plan.slice(0,s.round).concat(arr.slice(0,n-s.round));publish()
+   })
+   on('Start',()=>{
+    if(!online||!players().length)return
+    if(s.phase==='wait'&&tally(s).some(x=>!x.count)&&!confirm('빈 팀은 순위에서 제외됩니다. 첫 경기를 시작하면 신규 입장이 닫힙니다. 시작할까요?'))return
+    if(start(s)){sound('tap');publish();scrollTo(0,0)}
+   })
+  }
+  function champion(){
+   const winners=order(s).filter(x=>x.rank===1)
+   const any=s.history.some(r=>r.sent.some(x=>x>0))
+   if(!any)return '<h2>제출된 기록이 없어요</h2><p>참가 기록이 없어 우승팀을 선정하지 않았습니다.</p>'
+   return '<div class="lrChamp"><div class="lrStars" aria-hidden="true">'+Array.from({length:32},(_,i)=>'<i style="left:'+((i*47)%100)+'%;background:'+colors[i%12]+';animation-delay:'+i*.036+'s"></i>').join('')+'</div><small>★　 TEAM ORBIT　 ★</small><h3>'+(winners.length>1?'공동 우승':'최종 우승')+'</h3><h1>'+winners.map(g=>esc(g.name)).join(' · ')+'</h1><b>'+winners[0].total+'점</b><p>'+s.history.length+'차전 완료　·　'+methods[s.method][0]+'</p></div>'
+  }
+  function student(g){
+   if(!mine()){
+    if(s.phase!=='wait')return '<h2>신규 입장이 마감됐어요</h2><p>등록한 휴대폰의 같은 브라우저에서 처음 받은 초대 링크를 다시 열어 주세요.</p>'
+    if(me.choice!=null)return '<h2>입장 확인 중</h2><p>자동으로 다시 요청하고 있습니다. 최대 160명까지 등록됩니다.</p>'
+    if(preferred>=s.teams.length)return '<p>유효하지 않은 팀입니다. QR을 다시 확인하세요.</p>'
+    return '<h2>참가할 팀을 선택하세요</h2><select id="lrTeam" aria-label="참가 팀">'+(preferred<0?'<option value="-1">인원이 적은 팀으로 자동 배정</option>':'')+s.teams.map((t,i)=>preferred<0||preferred===i?'<option value="'+i+'">'+esc(t)+'</option>':'').join('')+'</select>'+btn('Join','팀 입장','lrMain')+'<small>'+notice+'</small>'
+   }
+   let body='<h2>'+ring(mine().t)+esc(s.teams[mine().t])+' · '+mine().n+'번</h2>'
+   if(s.phase==='wait')return body+'<p>입장 완료! 선생님이 경기를 열면 시작 버튼이 표시됩니다. 이 탭을 유지하세요.</p>'+agenda()+'<small>'+methods[s.method][1]+'</small>'
+   body+='<div class="lrMatch">'+art(g.id)+'<b>'+esc(g.title)+'</b></div>'
+   if(mine().score!=null)body+='<h2>'+mine().score+'점 · 제출 완료</h2>'
+   else if(s.phase!=='play')body+='<p>이번 차전 미제출</p>'
+   else if(me.round===s.round&&me.score!=null)body+='<p>'+me.score+'점 전송 중 · 연결되면 자동으로 다시 보냅니다.</p>'
+   else return body+'<ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+phoneInfo(g.id)+btn('Play','게임 시작','lrMain')
+   return body+'<small>다음 경기 안내를 기다려 주세요.</small>'
   }
   function draw(){
    if(closed||playing)return
    status()
    if(!s)return
-   const signature=[s.phase,s.round,!!mine(),me?.choice,mine()?.score,me?.score].join(':')
-   if(last===signature){
-    $('#lrRanks').innerHTML=ranks();status();return
-   }
+   const signature=[s.phase,s.round,!!mine(),me?.choice,mine()?.score,me?.score,s.event,s.method,s.plan.join(',')].join(':')
+   if(last===signature){$('#lrRanks').innerHTML=ranks();status();return}
    last=signature
-   const g=byId(s.game),waiting=s.phase==='wait',live=s.phase==='play',ended=s.phase==='end'
-   const title=waiting?'참가자 모집 중':ended?'최종 순위':s.round+'라운드 · '+(live?'진행 중':'마감')
-   let body='<small>'+title+'</small>'
-   if(H){
-    if(waiting){
-     body+='<h2>QR로 입장하세요</h2><select id="lrTeam" aria-label="초대 팀"><option value="-1">공통 QR · 직접 선택 / 자동 배정</option>'+s.teams.map((t,i)=>'<option value="'+i+'">'+esc(t)+' 전용 QR</option>').join('')+'</select><div id="lrQR"></div>'+btn('Copy','초대 링크 복사')+'<p>QR을 누르면 확대됩니다. 진행자 탭을 열어 두세요. 첫 라운드 시작 시 명단이 잠깁니다.</p>'
-    }else body+='<h2>'+esc(g.title)+'</h2><p>'+esc(g.desc||g.rules[0])+'</p>'
-    if(!ended&&!live){
-     body+='<label>다음 종목<select id="lrGame">'+editions.map(e=>'<optgroup label="'+esc(e.title)+'">'+options(e.list.map(byId))+'</optgroup>').join('')+'<optgroup label="전체 게임">'+options(games)+'</optgroup></select></label>'+btn('Start','라운드 시작','lrMain')
-    }
-    if(live)body+=btn('Finish','라운드 마감','lrMain')
-    if(!ended&&!waiting&&!live)body+=btn('End','대전 종료')
-   }else if(!mine()&&!ended){
-    if(!waiting)body+='<h2>입장이 마감됐습니다</h2><p>이미 참가했다면 원래 참가한 탭으로 돌아가세요.</p>'
-    else if(me.choice!=null)body+='<h2>입장 확인 중</h2><p>자동 재시도 중입니다. 최대 160명까지 등록됩니다.</p>'
-    else body+='<h2>참가할 팀을 선택하세요</h2><select id="lrTeam" aria-label="참가 팀">'+(preferred<0?'<option value="-1">인원이 적은 팀으로 자동 배정</option>':'')+s.teams.map((t,i)=>preferred<0||preferred===i?'<option value="'+i+'">'+esc(t)+'</option>':'').join('')+'</select>'+btn('Join','팀 입장','lrMain')+'<small>'+notice+'</small>'
-   }else if(mine()){
-    body+='<h2>'+esc(s.teams[mine().t])+' · '+mine().n+'번</h2>'
-    if(waiting)body+='<p>입장 완료! 진행자가 라운드를 열면 게임이 표시됩니다. 이 탭을 유지하세요.</p>'
-    else{
-     body+='<h3>'+esc(g.title)+'</h3>'
-     if(mine().score!=null)body+='<h2>'+mine().score+'점 · 제출 완료</h2>'
-     else if(!live)body+='<p>이번 라운드 미제출</p>'
-     else if(me.round===s.round&&me.score!=null)body+='<p>'+me.score+'점 전송 중 · 연결되면 자동으로 다시 보냅니다.</p>'
-     else body+='<ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+phoneInfo(g.id)+btn('Play','게임 시작','lrMain')
-    }
-   }
+   const g=game(s.game),waiting=s.phase==='wait',live=s.phase==='play',ended=s.phase==='end'
+   const title=waiting?'참가자 모집 중':ended?'경기 종료':s.round+' / '+s.plan.length+'차전 · '+(live?'진행 중':'마감')
+   $('#lrTop').innerHTML='<b>'+esc(s.title||events[s.event].name)+'</b><span>'+title+'　·　총 '+s.plan.length+'차전</span>'
+   $('#lrGrid').className='lrGrid'+(waiting&&H?' planning':'')
+   let body=''
+   if(ended)body=champion()+(H?btn('Download','결과표 저장 · CSV','lrMain')+btn('Again','새 대전 만들기'):'')
+   else if(H){
+    if(waiting)body=planEditor()
+    else if(live)body='<small>ROUND　'+String(s.round).padStart(2,'0')+'</small><div class="lrMatch">'+art(g.id)+'<b>'+esc(g.title)+'</b></div><ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol><p>학생들이 각자 게임을 마치면 순위표에 점수가 올라옵니다. 제출 인원을 확인한 뒤 마감하세요.</p>'+btn('Finish',s.round===s.plan.length?'마지막 차전 마감 · 우승 발표':'이번 차전 마감','lrMain')+agenda()
+    else body='<small>다음 경기</small><h2>'+(s.round+1)+'차전 · '+esc(game(s.plan[s.round]).title)+'</h2>'+btn('Start',(s.round+1)+'차전 시작　→','lrMain')+'<div class="lrow"><b>남은 경기</b>'+btn('Shuffle','남은 종목 무작위')+'</div>'+slots(s.round)
+   }else body=student(g)
    $('#lrContent').innerHTML=body
-   $('#lrRanks').innerHTML=ranks()
-   if(H&&waiting){
-    $('#lrTeam').value=qrTeam;qr()
-    $('#lrQR').onclick=()=>{const dialog=document.createElement('dialog');dialog.className='lrZoom';dialog.innerHTML='<b>'+esc($('#lrTeam').selectedOptions[0].text)+'</b>'+$('#lrQR').innerHTML+'<span>눌러서 닫기</span>';root.append(dialog);dialog.onclose=()=>dialog.remove();dialog.onclick=()=>dialog.close();dialog.showModal()}
-    $('#lrTeam').onchange=e=>{qrTeam=+e.target.value;qr()}
-    $('#lrCopy').onclick=async e=>{try{await navigator.clipboard.writeText(invite);e.target.textContent='링크 복사 완료';setTimeout(()=>e.target.textContent='초대 링크 복사',1800)}catch{prompt('초대 링크를 복사하세요',invite)}}
-   }
-   if($('#lrGame')){
-    $('#lrGame').value=selected
-    $('#lrGame').onchange=e=>{selected=+e.target.value}
-    $('#lrStart').onclick=()=>{if(!players().length||!byId(selected))return;s.game=selected;s.round++;s.phase='play';for(const m of players())delete m.score;publish()}
-   }
-   if($('#lrFinish'))$('#lrFinish').onclick=()=>{
-    if(players().some(m=>m.score==null)&&!confirm('아직 제출하지 않은 참가자는 0점으로 처리합니다. 마감할까요?'))return
-    s.total=stats().sort((a,b)=>a.i-b.i).map(r=>r.total);s.phase='done';publish()
-   }
-   if($('#lrEnd'))$('#lrEnd').onclick=()=>{if(confirm('대전을 종료하고 최종 순위를 표시할까요?')){s.phase='end';publish()}}
-   if($('#lrJoin'))$('#lrJoin').onclick=()=>{me.choice=+$('#lrTeam').value;save();send();draw()}
+   $('#lrAside').innerHTML=(waiting&&H?hostQR():'')+'<div id="lrRanks">'+ranks()+'</div>'
+   $('#lrHistory').innerHTML=records()
+   if(H&&waiting)qrEvents()
+   if(H&&!live&&!ended)planEvents()
+   on('Finish',()=>{
+    if(players().some(m=>m.score==null)&&!confirm('미제출자는 0점으로 처리합니다. 이번 차전을 마감할까요?'))return
+    if(finish(s)){publish();scrollTo(0,0)}
+   })
+   on('Join',()=>{me.choice=+$('#lrTeam').value;save();send();draw()})
    if($('#lrPlay')){
     refresh()
-    $('#lrPlay').onclick=()=>{
+    on('Play',()=>{
      const round=s.round
      playing=true;root.hidden=true;sound()
      play(g,{team:s.teams[mine().t],teams:s.teams,records:me.records,finish(score){
       if(!playing||s.round!==round||s.phase!=='play')return
       me.round=round;me.score=score;save();send();queueMicrotask(()=>{if(playing)stop()})
      }},()=>{playing=false;$('#lobby').hidden=true;root.hidden=false;last='';draw();scrollTo(0,0)})
-    }
+    })
    }
+   on('Download',()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([report(s,game)],{type:'text/csv;charset=utf-8'}))
+    link.download='팀오빗_'+s.history.length+'차전_결과.csv'
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+   })
+   on('Again',()=>{hide();$('#liveLaunch').click()})
+   if(ended&&!celebrated){celebrated=true;sound('win');scrollTo(0,0)}
    status()
   }
-  show('<div id="lrNet" role="status">연결 중…</div><div class="lrGrid"><article id="lrContent"><h2>진행자 연결 중</h2><p>방이 열려 있는지 확인하세요. 연결을 자동으로 재시도합니다.</p></article><article id="lrRanks"></article></div>')
-  $('#lrExit').onclick=async()=>{
-   if(!H&&me.choice!=null&&s?.phase!=='end'&&!confirm('이 탭에서 나갈까요? 같은 탭에서 초대 링크를 다시 열면 재접속할 수 있어요.'))return
+  show('<div id="lrNet" role="status">연결 중…</div><div id="lrTop"></div><div id="lrGrid" class="lrGrid"><article id="lrContent"><h2>교사 연결 중</h2><p>방이 열려 있는지 확인하세요. 연결을 자동으로 재시도합니다.</p></article><article id="lrAside"><div id="lrRanks"></div></article></div><div id="lrHistory"></div>')
+  on('Exit',async()=>{
+   if(!H&&me.choice!=null&&s?.phase!=='end'&&!confirm('대전에서 나갈까요? 같은 브라우저에서 초대 링크를 다시 열면 재접속할 수 있어요.'))return
    if(H&&s.phase!=='end'){
-    if(!confirm('진행자 방을 닫으면 모든 참가자의 대전이 끝납니다. 종료할까요?'))return
-    if(s.phase==='play')s.total=stats().sort((a,b)=>a.i-b.i).map(r=>r.total)
-    s.phase='end';draw();await send()
+    if(!confirm('방을 닫으면 모든 참가자의 대전이 끝납니다. 종료할까요?'))return
+    if(s.phase==='play')finish(s)
+    s.phase='end';await send()
    }
    hide()
-  }
+  })
   const resume=()=>{if(!document.hidden){send();status()}}
   document.addEventListener('visibilitychange',resume)
   clean=()=>{closed=true;clearInterval(tick);clearTimeout(dirty);document.removeEventListener('visibilitychange',resume);net?.close();stop()}
   net=connect(key,priv,verify,topic,H,receive,n=>{online=n;status();if(n)send()})
   draw()
-  tick=setInterval(()=>{status();if(H||!mine()||age()>12000||(s.phase==='play'&&me.round===s.round&&mine()?.score==null))send()},H?4000:3200)
+  tick=setInterval(()=>{status();if(H||!mine()||age()>12000||(s.phase==='play'&&me.round===s.round&&mine()?.score==null))send()},H?3800:3200)
  }
- window.addEventListener('hashchange',()=>{if(/^#(join|host)=/.test(location.hash))location.reload()})
- const join=location.hash.match(/^#join=([\w-]{43})\.([\w-]{87})\.(-1|[0-7])$/)
+ window.addEventListener('hashchange',()=>{if(/^#(teacher|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
+ const join=location.hash.match(/^#join=([\w-]{43})\.([\w-]{87})\.(-1|[0-9]|1[01])$/)
  const host=location.hash.match(/^#host=([\w-]{12})$/)
  if(join)run({secret:join[1],pub:join[2]},null,+join[3]).catch(error)
  else if(host&&read(host[1]))run(read(host[1]),host[1]).catch(error)
+ else if(location.hash==='#teacher')home()
  else if(/^#(join|host)=/.test(location.hash))error()
 }

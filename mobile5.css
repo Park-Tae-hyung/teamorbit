@@ -1,0 +1,46 @@
+/* Keep the playing surface clear of display cutouts in both orientations. */
+#play {
+  padding-top:env(safe-area-inset-top, 0px);
+  padding-left:env(safe-area-inset-left, 0px);
+  padding-right:env(safe-area-inset-right, 0px);
+}
+#game { overscroll-behavior:contain; scroll-padding-block:12px max(12px,env(safe-area-inset-bottom)); }
+@media (pointer:coarse), (max-width:770px) {
+  #play .roundtop { gap:3px; padding-inline:6px; }
+  #play .roundtop :is(.circle,.util) { width:40px;height:40px; }
+  #play .roundtop .teamname { flex-shrink:1;min-width:0; }
+  #game .so-tasklist input, #game .rushRelay input { width:28px;height:28px;flex-shrink:0; }
+  #game .cr-brick:not(.cr-small) { width:min(100%,clamp(220px,36svh,315px)); }
+  #game .so-controls input[type=range] { min-height:34px; }
+  #game input:not([type=checkbox],[type=range]), #game textarea, #modal input, #modal select, .search input { font-size:16px; }
+  #game :is(.bo,.st,.my-stage,.pt,.cr-stage) { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+}
+@media (max-width:540px) and (max-height:740px) {
+  #game .bo .boPanel:has(.boChoices) { padding:13px; }
+  #game .bo .boTrack { margin:8px 0 11px; }
+  #game .bo .boPrompt { margin-top:9px; }
+  #game .bo h2 { margin:9px auto 12px; }
+  #game .bo .boDuel, #game .bo .boCity { margin-bottom:10px; }
+  #game .bo .boCity img { height:76px; }
+  #game .bo .boCity>div { padding-block:6px; }
+  #game .bo .boChoices { grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 0; }
+  #game .bo .boChoices .boBtn { min-width:0;gap:6px;min-height:48px;padding:9px 8px;overflow-wrap:anywhere; }
+  #game .bo .boChoices .boBtn b { width:23px;height:26px; }
+  #game .bo .boChoices .boBtn:only-child {grid-column:1/-1}
+  #game .bo .boFinalMap { transform:scale(.69);margin:-24px auto; }
+  #game .bo .boComets { height:108px; }
+  #game .my-stage .my-island { max-width:min(100%,46svh);margin-block:10px; }
+  #game .my-stage .my-board { max-width:min(100%,44svh); }
+  #game .my-board-wrap { gap:7px; margin-top:8px; }
+  #game .my-controls { display:flex;flex-direction:column;align-items:center; }
+  #game .my-controls .my-dir { grid-template-columns:repeat(4, minmax(44px,56px));gap:5px;margin:2px auto 6px;order:-1; }
+  #game .my-controls .my-dir button { width:100%;grid-area:auto;min-height:46px; }
+  #game .my-controls .my-dir1 { order:-1; }
+}
+@media (max-height:500px) and (min-width:570px) and (max-width:750px) {
+  #game .my-board-wrap { display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,1fr);gap:10px;align-items:start; }
+  #game .my-board { max-width:min(100%,64svh); }
+  #game .my-controls .my-dir { grid-template-columns:repeat(4, minmax(44px,52px));gap:4px; }
+  #game .my-controls .my-dir button { width:100%;grid-area:auto; }
+  #game .my-controls .my-dir1 { order:-1; }
+}

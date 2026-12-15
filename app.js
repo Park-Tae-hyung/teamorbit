@@ -244,7 +244,7 @@ function page(i){
 }
 
 function setup(names=state.teams){
- pop('팀 설정','<p>QR 팀 대전과 한 기기 플레이에 사용할 팀 이름을 정하세요. 1팀부터 8팀까지 참가할 수 있어요.</p><form id="teamform"><div id="teamfields">'+names.map((v,i)=>'<div class="teamrow"><label for="tm'+i+'">'+(i+1)+'</label><input id="tm'+i+'" required maxlength="14" autocomplete="off" type="text" aria-label="'+(i+1)+'팀 이름" value="'+esc(v)+'"><button class="util" type="button" data-remove="'+i+'" aria-label="'+(i+1)+'팀 삭제" '+(names.length===1?'disabled':'')+'>'+icon('Minus',20)+'</button></div>').join('')+'</div><p id="teamerror" role="alert"></p><div class="controls"><button type="button" class="secondary" data-act="addteam" '+(names.length>=8?'disabled':'')+'>'+icon('Plus',18)+'팀 추가</button><button class="primary" type="submit">설정 저장</button></div><p class="minor">점수는 팀 이름별로 남아요. 이름을 바꾸면 새 팀으로 시작해요.</p></form>')
+ pop('팀 설정','<p>한 기기에서 번갈아 플레이할 때 사용할 이름을 정하세요. 1팀부터 8팀까지 참가할 수 있어요.</p><form id="teamform"><div id="teamfields">'+names.map((v,i)=>'<div class="teamrow"><label for="tm'+i+'">'+(i+1)+'</label><input id="tm'+i+'" required maxlength="14" autocomplete="off" type="text" aria-label="'+(i+1)+'팀 이름" value="'+esc(v)+'"><button class="util" type="button" data-remove="'+i+'" aria-label="'+(i+1)+'팀 삭제" '+(names.length===1?'disabled':'')+'>'+icon('Minus',20)+'</button></div>').join('')+'</div><p id="teamerror" role="alert"></p><div class="controls"><button type="button" class="secondary" data-act="addteam" '+(names.length>=8?'disabled':'')+'>'+icon('Plus',18)+'팀 추가</button><button class="primary" type="submit">설정 저장</button></div><p class="minor">점수는 팀 이름별로 남아요. 이름을 바꾸면 새 팀으로 시작해요.</p></form>')
  $('#teamform').onsubmit=e=>{
  e.preventDefault();const teams=teamNames()
  if(teams.some(n=>!n)||new Set(teams).size!==teams.length){$('#teamerror').textContent='모든 팀의 이름을 서로 다르게 입력해 주세요.';return}
@@ -366,7 +366,7 @@ window.addEventListener('hashchange',deepLink)
 deepLink()
 
 let livePlaying=false,liveReturn=()=>{}
-import {rooms} from './room.js?v=41'
+import {rooms} from './room.js?v=5'
 rooms({$,esc,byId,games,editions,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
  play(g,opts,back){
   course=null;runningEpisode=false;liveReturn=back;livePlaying=true
