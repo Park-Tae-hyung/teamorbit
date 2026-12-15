@@ -1,14 +1,13 @@
-import {race,results,championship} from './stage7.js?v=7'
-import {events,methods,template,tally,order,start,finish,report} from './league.js?v=7'
-import {duels} from './duels.js?v=7'
+import {race,results,championship} from './stage7.js?v=8'
+import {events,methods,template,tally,order,start,finish,report} from './league.js?v=8'
 // Host-authoritative rounds. QR keys stay in the URL fragment.
 const enc=new TextEncoder(),dec=new TextDecoder()
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
 const bytes=s=>Uint8Array.from(atob(s.replaceAll('_','/').replaceAll('-','+')),x=>x.charCodeAt(0))
 const rand=n=>crypto.getRandomValues(new Uint8Array(n))
 const signAlg={name:'ECDSA',hash:'SHA-256'},ec={name:'ECDSA',namedCurve:'P-256'}
-const read=k=>{try{return JSON.parse(sessionStorage.getItem('orbit5:'+k))}catch{return null}}
-const write=(k,v)=>{try{sessionStorage.setItem('orbit5:'+k,JSON.stringify(v))}catch{}}
+const read=k=>{try{return JSON.parse(sessionStorage.getItem('orbit8:'+k))}catch{return null}}
+const write=(k,v)=>{try{sessionStorage.setItem('orbit8:'+k,JSON.stringify(v))}catch{}}
 const brokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']
 function connect(key,priv,pub,topic,isHost,receive,status){
  let dead=false,channels=new Set(),all=new Set()
@@ -44,7 +43,7 @@ function connect(key,priv,pub,topic,isHost,receive,status){
  },close(){dead=true;for(const c of all)try{c.disconnect()}catch{};channels.clear()}}
 }
 const colors=['#6fb6ff','#ff7986','#52e7bb','#ffd571','#c599ff','#ff995e','#58deff','#ff90ce','#a0ee7d','#919bff','#f6eb8d','#96d5cc']
-const channelName='teamorbit/v5/'
+const channelName='teamorbit/v8/'
 function restoreMember(secret){
  let recent=read(secret)
  try{
@@ -61,10 +60,10 @@ function keepMember(secret,me){
  try{localStorage.setItem('orbit-player-'+secret,JSON.stringify({...me,expires:Date.now()+12*3600000}))}catch{}
 }
 export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phoneInfo,refresh,sound}){
- const game=id=>duels.find(d=>d.id===+id)||byId(id)
+ const game=id=>byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=7'
+ const base=location.origin+location.pathname+'?v=8'
  const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const art=id=>'<img src="'+game(id).art+'" alt="">'
  const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
@@ -87,9 +86,12 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
   let names=preset.teams.slice();if(names.length<2)names.push('레드 팀')
   show('<div class="lrIntro"><div class="lrHero"><small>TEACHER</small><h1>교사 방 만들기</h1><p>방을 만들면 참가용 QR이 나와요.<br>학생들이 입장하는 동안 경기 순서를 정하세요.</p></div>'+
    '<form id="lrForm"><label>행사 이름<input id="lrTitle" value="'+esc(preset.title)+'" maxlength="32" placeholder="예) 천안여고 AI 박람회"></label>'+
+   '<label>행사별 추천 경기<select id="lrPreset">'+events.map((e,i)=>'<option value="'+i+'">'+e.name+' · '+e.picks.length+'종</option>').join('')+'</select></label>'+
    '<div class="lrow"><b>참가 팀</b><select id="lrCount" aria-label="팀 수">'+Array.from({length:11},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'팀</option>').join('')+'</select>'+btn('Class','반 이름')+btn('Group','모둠 이름')+'</div><div id="lrNames"></div>'+
    '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">방 만들고 QR 띄우기　→</button>'+btn('Preview','점수판 · 음악 · 우승 연출 미리보기')+'<small>'+notice+'</small></form></div>')
   on('Preview',()=>{write('draft',{title:$('#lrTitle').value,teams:names});rehearsal(true)})
+  const selectedEvent=$('#topics [aria-pressed="true"]')
+  $('#lrPreset').value=selectedEvent?.dataset.topic||'0'
   const count=$('#lrCount')
   count.value=names.length
   function renderNames(){
@@ -107,7 +109,8 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    write('draft',{title,teams:group})
    try{
     const pair=await crypto.subtle.generateKey(ec,true,['sign','verify']),secret=b64(rand(32)),pub=b64(await crypto.subtle.exportKey('raw',pair.publicKey))
-    const host={secret,pub,priv:await crypto.subtle.exportKey('jwk',pair.privateKey),teams:group,title,event:0,plan:template(0,5),method:'sum',history:[],round:0,game:401,phase:'wait',members:{},total:group.map(()=>0),seq:0}
+    const event=Number($('#lrPreset').value)||0
+    const host={secret,pub,priv:await crypto.subtle.exportKey('jwk',pair.privateKey),teams:group,title,event,plan:template(event,5),method:'sum',history:[],round:0,game:401,phase:'wait',members:{},total:group.map(()=>0),seq:0}
     const tag=b64(rand(9));write(tag,host);history.replaceState(null,'',base+'#host='+tag);await run(host,tag)
    }catch(e){console.error(e);error()}
   }
@@ -386,12 +389,13 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
   function slots(from){
    return '<div class="lSlots">'+s.plan.slice(from).map((id,j)=>{
     const i=from+j,g=game(id)
-    return '<div><button data-slot="'+i+'">'+art(id)+'<span><small>'+(i+1)+'차전 · '+(g.id>400?'약 25초':(g.mins||1)+'분 내외')+'</small><b>'+esc(g.title)+'</b></span><em>변경</em></button>'+(i>from?'<button data-up="'+i+'" aria-label="'+(i+1)+'차전 위로">↑</button>':'')+'</div>'
+    return '<div><button data-slot="'+i+'">'+art(id)+'<span><small>'+(i+1)+'차전 · '+g.control+' · '+(g.dimension?'3D':'2D')+'</small><b>'+esc(g.title)+'</b></span><em>변경</em></button>'+(i>from?'<button data-up="'+i+'" aria-label="'+(i+1)+'차전 위로">↑</button>':'')+'</div>'
    }).join('')+'</div>'
   }
   function picker(i){
    const dialog=document.createElement('dialog');dialog.className='lrPick'
-   const groups=[['행사 추천',events[s.event].ids],['신규 대전',duels.map(g=>g.id)],...editions.map(e=>[e.title,e.list]),['기본 90종',games.map(g=>g.id)]]
+   const idsFor=fn=>games.filter(fn).map(g=>g.id)
+   const groups=[['행사 추천',events[s.event].picks],['전체 '+games.length+'종',games.map(g=>g.id)],['3D',idsFor(g=>g.dimension)],['2D',idsFor(g=>!g.dimension)],...editions.map(e=>[e.title,e.list]),...['흔들기','기울기','방향키','불기','함성','터치'].map(c=>[c,idsFor(g=>g.controls.includes(c))])]
    const all=[...new Set(groups.flatMap(x=>x[1]))]
    dialog.innerHTML='<div class="lrow"><h3>'+(i+1)+'차전 종목 선택</h3>'+btn('Close','닫기')+'</div><input id="lrSearch" type="search" placeholder="전체 종목 검색" aria-label="전체 종목 검색"><div id="lrCats">'+groups.map(([n],k)=>'<button data-cat="'+k+'">'+n+'</button>').join('')+'</div><div id="lrChoices"></div>'
    root.append(dialog);dialog.onclose=()=>dialog.remove();on('Close',()=>dialog.close())
@@ -400,10 +404,10 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    function filter(){
     const term=query.value.trim().toLowerCase()
     dialog.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',!term&&+b.dataset.cat===k))
-    const ids=term?all.filter(id=>(game(id).title+' '+(game(id).desc||'')).toLowerCase().includes(term)):groups[k][1]
+    const ids=term?all.filter(id=>(game(id).title+' '+game(id).controls.join(' ')+' '+(game(id).desc||'')).toLowerCase().includes(term)):groups[k][1]
     list.innerHTML=ids.map(id=>{
      const g=game(id)
-     return '<button data-choice="'+id+'">'+art(id)+'<span><b>'+esc(g.title)+(s.plan[i]===id?' ✓':'')+'</b><small>'+esc(g.desc||g.rules[0])+'</small></span></button>'
+     return '<button data-choice="'+id+'">'+art(id)+'<span><b>'+esc(g.title)+(s.plan[i]===id?' ✓':'')+'</b><small>'+g.control+' · '+(g.dimension?'3D':'2D')+' · '+esc(g.desc||g.rules[0])+'</small></span></button>'
     }).join('')||'<p>일치하는 종목이 없습니다.</p>'
     list.scrollTop=0
    }
@@ -511,6 +515,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    })
    on('Join',()=>{me.choice=+$('#lrTeam').value;sound();save();send();draw()})
    if($('#lrPlay')){
+    if(!H&&!playing)music.prepare(g)
     refresh()
     on('Play',()=>{
      const round=s.round

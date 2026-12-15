@@ -1,6 +1,6 @@
-import {methods,tally,order} from './league.js?v=7'
-import {fireworks} from './fireworks7.js?v=7'
-import {cup} from './cup7.js?v=7'
+import {methods,tally,order} from './league.js?v=8'
+import {fireworks} from './fireworks7.js?v=8'
+import {cup} from './cup7.js?v=8'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const digits=n=>String(n).padStart(2,'0')

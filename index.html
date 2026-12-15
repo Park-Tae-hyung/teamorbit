@@ -7,10 +7,7 @@
 <link rel="icon" href="assets/mark.svg"><link rel="preload" as="image" href="assets/hero.webp"><link rel="preload" as="font" type="font/woff2" href="assets/font.woff2" crossorigin>
 <link rel="stylesheet" href="main.css">
 <link rel="stylesheet" href="games/sports.css">
-<link rel="stylesheet" href="games/brain.css">
-<link rel="stylesheet" href="games/creative.css">
 <link rel="stylesheet" href="games/strategy.css">
-<link rel="stylesheet" href="games/mystery.css">
 <link rel="stylesheet" href="games/party.css">
 <link rel="stylesheet" href="games/arcade.css">
 <link rel="stylesheet" href="games/retro.css">
@@ -48,7 +45,7 @@
 <section class="wrap" id="studio" hidden></section>
 <main>
 <section id="epHome" class="wrap">
- <div class="epH"><h1 id="epHeading">스페셜 프로그램</h1><b>NEW</b><button id="epMode">추천 게임</button></div>
+ <div class="epH"><h1 id="epHeading">스페셜 프로그램</h1><button id="soundcheck" data-act="soundcheck" aria-label="K-POP 배경음악 미리 듣기"><span data-i="Music2"></span> BGM<span class="longCheck"> 미리 듣기</span></button><button id="epMode">추천 게임</button></div>
  <div id="epCards"></div>
 </section>
 <section hidden class="hero" aria-label="추천 게임">
@@ -58,9 +55,9 @@
 <div class="slidebuttons"><span id="slidecount"></span><button data-act="prev" aria-label="이전 추천 게임" data-i="ChevronLeft"></button><button data-act="next" aria-label="다음 추천 게임" data-i="ChevronRight"></button></div></div>
 </section>
 <section class="wrap list" id="catalog">
-<div id="topics" role="group" aria-label="프로그램 주제"></div>
+<div id="topics" role="group" aria-label="행사별 추천"></div>
 <div id="topicNote" hidden></div>
-<div class="heading"><h2>전체 게임</h2><b id="num">90</b><label class="search"><span data-i="Search"></span><input type="search" placeholder="프로그램·게임 검색" aria-label="게임 검색" id="search" autocomplete="off" maxlength="66"></label>
+<div class="heading"><h2>전체 게임</h2><b id="num">39</b><label class="search"><span data-i="Search"></span><input type="search" placeholder="행사·게임·조작 검색" aria-label="게임 검색" id="search" autocomplete="off" maxlength="66"></label>
 <label class="sort"><span data-i="ArrowDownWideNarrow"></span><select id="sort" aria-label="정렬"><option value="featured">추천순</option><option value="name">가나다순</option><option value="short">짧은 시간순</option><option value="recent">최근 플레이순</option></select><span data-i="ChevronDown"></span></label></div>
 <div id="filters" role="group" aria-label="게임 분류"></div>
 <div id="grid"></div>
@@ -71,5 +68,5 @@
 <main id="play" hidden></main>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
-<link rel="stylesheet" href="mobile5.css?v=5"><script src="room-libs.js"></script><script type="module" src="app.js?v=7"></script>
+<link rel="stylesheet" href="mobile5.css?v=5"><link rel="stylesheet" href="festival8.css?v=8"><script src="room-libs.js"></script><script type="module" src="app.js?v=8"></script>
 </body></html>

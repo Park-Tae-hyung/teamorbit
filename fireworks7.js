@@ -81,7 +81,7 @@ export function fireworks(container,{boom=()=>{},reduced=false}={}){
  container.append(canvas)
  function size(){
   const width=container.clientWidth||innerWidth,height=container.clientHeight||innerHeight
-  const dpr=Math.min(devicePixelRatio||1,1.75,Math.sqrt(2300000/(width*height)))
+  const dpr=Math.min(devicePixelRatio||1,1.55,Math.sqrt(1580000/(width*height)))
   w=canvas.width=Math.max(1,Math.round(width*dpr));h=canvas.height=Math.max(1,Math.round(height*dpr))
   unit=Math.min(h,w*1.14);scale=Math.max(1,unit/600)
   // On portrait screens frame the title from above and below.
@@ -191,7 +191,7 @@ export function fireworks(container,{boom=()=>{},reduced=false}={}){
   const t=(stamp-started)/1000
   if(t>=13||!container.isConnected){stop();return}
   frame=requestAnimationFrame(draw)
-  if(t-previous<1/61)return
+  if(t-previous<1/40)return
   previous=t
   const eye=Math.sin(t*.84)*.097
   ctx.clearRect(0,0,w,h)

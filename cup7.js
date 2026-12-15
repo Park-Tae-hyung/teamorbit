@@ -169,7 +169,8 @@ export function cup(container,reduced=false){
  }
  function tick(now){
   if(disposed||document.hidden||!visible)return
-  if(now-last>=32){
+  if(now-last>=40){
+   if(now-last>145&&renderer.getPixelRatio()>0.85)renderer.setPixelRatio(.85)
    t+=Math.min(.1,(now-last)/1000);last=now;draw()
   }
   frame=requestAnimationFrame(tick)
@@ -194,7 +195,7 @@ export function cup(container,reduced=false){
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!context)return emblem(container)
   renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true})
-  renderer.setPixelRatio(Math.max(1.65,Math.min(2,window.devicePixelRatio||1)))
+  renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1))
   object=model()
   scene.add(object.group)
   container.append(canvas)

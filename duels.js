@@ -1,7 +1,7 @@
 // Short competitions for the live room. Every score is bounded by the number of opportunities.
 export const duels=[
  {id:401,title:'스파크 릴레이',desc:'번개가 켜진 패드를 먼저 찾아 팀의 에너지를 채워요.',mins:1,
-  art:'assets/cards/91.webp',rules:['번개 표시가 뜬 패드를 한 번 누르세요. 숫자 키 1~9로도 참여할 수 있어요.','20번의 신호마다 정답은 5점입니다. 잘못 누르면 다음 신호를 기다리세요.','뒤로 갈수록 빨라져요. 마지막 신호가 끝나면 자동으로 제출됩니다.'],run:ctx=>race(ctx,0)},
+  art:'assets/cards/91.webp',rules:['번개 표시가 뜬 패드를 한 번 누르세요. 숫자 키 1~9로도 참여할 수 있어요.','20번의 신호마다 성공하면 5점입니다. 잘못 누르면 다음 신호를 기다리세요.','뒤로 갈수록 빨라져요. 마지막 신호가 끝나면 자동으로 제출됩니다.'],run:ctx=>race(ctx,0)},
  {id:402,title:'오로라 비트',desc:'반짝이는 별이 판정선에 닿을 때 좌우로 리듬을 맞춰요.',mins:1,
   art:'assets/cards/114.webp',rules:['별이 흰 선과 겹칠 때 같은 쪽 패드를 눌러요. 키보드에서는 좌우 방향키를 사용하세요.','20번의 박자마다 한 번씩 도전해요. 정확하면 5점, 조금 빠르거나 느리면 3점이에요.','좌우를 틀리면 0점입니다. 마지막 박자 후 자동으로 제출됩니다.'],run:ctx=>race(ctx,1)},
  {id:403,title:'오빗 도킹',desc:'궤도를 달리는 우주선을 도킹 구간의 정중앙에 맞춰요.',mins:1,
@@ -82,7 +82,7 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   if(type===2)pad=105+Math.floor(Math.random()*151)
   picks.push(pad)
   // One beat window per note. The first note gets a fixed approach interval.
-  starts.push(starts[i]+(type===0?1040-18*i:type===1?(i===0?1640:740):2130-63*i))
+  starts.push(starts[i]+(type===0?1040-18*i:type===1?(i===0?1775:750):2130-63*i))
  }
  const end=starts[count],origin=performance.now()+2100
  let current=-1,score=0,streak=0,hits=0,locked=false,ended=false,anim,lastNum=4,accuracy=''
@@ -154,8 +154,8 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   timeEl.textContent=Math.ceil((end-t)/1000)+'초'
   if(type===1){
    bars.forEach((n,i)=>{
-    const before=starts[i+1]-370-t
-    n.hidden=i<current||i===current&&locked||before>1320||before< -370
+    const before=starts[i+1]-375-t
+    n.hidden=i<current||i===current&&locked||before>1320||before< -375
     if(!n.hidden)n.style.transform='translateY('+((.82-.085-before/1550)*100/.17)+'%)'
    })
   }else if(type===2){
@@ -174,7 +174,7 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   if(locked)return
   if(!type)return verdict(picks[current]===k?5:0)
   if(type===1){
-   const delta=Math.abs(t-(starts[current+1]-370))
+   const delta=Math.abs(t-(starts[current+1]-375))
    if(delta>370)return
    return verdict(picks[current]!==k?0:delta<=118?5:delta<=249?3:0)
   }
