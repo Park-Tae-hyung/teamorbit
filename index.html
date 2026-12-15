@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b15"><title>팀오빗 | TEAM ORBIT 3</title>
+<meta name="description" content="한 화면에서 즐기는 90가지 팀 게임과 창작 활동. 팀을 정하고 친구들과 도전해 보세요.">
+<link rel="icon" href="assets/mark.svg"><link rel="preload" as="image" href="assets/hero.webp"><link rel="preload" as="font" type="font/woff2" href="assets/font.woff2" crossorigin>
+<link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="games/sports.css">
+<link rel="stylesheet" href="games/brain.css">
+<link rel="stylesheet" href="games/creative.css">
+<link rel="stylesheet" href="games/strategy.css">
+<link rel="stylesheet" href="games/mystery.css">
+<link rel="stylesheet" href="games/party.css">
+<link rel="stylesheet" href="games/arcade.css">
+<link rel="stylesheet" href="games/retro.css">
+<link rel="stylesheet" href="games/flight.css">
+<link rel="stylesheet" href="games/cloth.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="episodes.css">
+</head>
+<body>
+<div id="lobby">
+<header class="sitehead"><div class="wrap hinner">
+<button class="logo" data-act="home" aria-label="팀오빗 홈"><img src="assets/mark.svg" alt="">TEAM<span>ORBIT</span></button>
+<nav><button class="chosen" data-act="home">홈</button><button data-act="all">전체 게임</button><button data-act="favorites">즐겨찾기</button><button data-act="records">팀 순위</button></nav>
+<div class="utilities"><button class="util audio" data-act="sound" aria-label="소리 끄기"></button><button class="util fs" data-act="full" aria-label="전체 화면" data-i="Maximize"></button><i></i><button class="teamBtn" data-act="teams"><span data-i="UsersRound"></span>팀 설정</button></div>
+</div></header>
+<section class="wrap" id="studio" hidden></section>
+<main>
+<section id="epHome" class="wrap">
+ <div class="epH"><h1 id="epHeading">스페셜 프로그램</h1><b>NEW</b><button id="epMode">추천 게임</button></div>
+ <div id="epCards"></div>
+</section>
+<section hidden class="hero" aria-label="추천 게임">
+<div id="backdrop"></div><div class="shade"></div><canvas id="trails" aria-hidden="true"></canvas>
+<div class="wrap layer"><div id="heroCopy"></div>
+<div class="slidenav"><div id="ticks"></div><button id="motion" data-act="motion" aria-label="자동 재생 정지" data-i="Pause"></button></div>
+<div class="slidebuttons"><span id="slidecount"></span><button data-act="prev" aria-label="이전 추천 게임" data-i="ChevronLeft"></button><button data-act="next" aria-label="다음 추천 게임" data-i="ChevronRight"></button></div></div>
+</section>
+<section class="wrap list" id="catalog">
+<div id="topics" role="group" aria-label="프로그램 주제"></div>
+<div id="topicNote" hidden></div>
+<div class="heading"><h2>전체 게임</h2><b id="num">90</b><label class="search"><span data-i="Search"></span><input type="search" placeholder="프로그램·게임 검색" aria-label="게임 검색" id="search" autocomplete="off" maxlength="66"></label>
+<label class="sort"><span data-i="ArrowDownWideNarrow"></span><select id="sort" aria-label="정렬"><option value="featured">추천순</option><option value="name">가나다순</option><option value="short">짧은 시간순</option><option value="recent">최근 플레이순</option></select><span data-i="ChevronDown"></span></label></div>
+<div id="filters" role="group" aria-label="게임 분류"></div>
+<div id="grid"></div>
+</section>
+</main>
+<footer class="wrap"><span>TEAM ORBIT</span><button data-act="guide">이용 안내</button><button data-act="top">맨 위로</button></footer>
+</div>
+<main id="play" hidden></main>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -1,0 +1,138 @@
+#epHome{padding:32px 0 10px}
+.epH,.epH button,.epText span,.epNav,.epNav>button,.epNav>span,.epTeam,.epTeam>div,.epTeam label,.epTeam button,.epItem,.epHead,.epGroup,.epGo,.epGo>span,.epKeys,.epGems{display:flex;align-items:center;gap:10px}
+.epH{margin-bottom:20px}
+.epH h1,#studio h2{font-size:clamp(1.62rem,2.1vw,2.35rem);font-weight:830;letter-spacing:-.045em;line-height:1.3;margin:0}
+.epH b{font:bold 12px/1.6 Mont,system-ui;padding:2px 10px;color:#101528;background:#8aebff;border-radius:7px;letter-spacing:.03em}
+.epH button{margin-left:auto;gap:4px;padding:7px 0;color:#c1cce4;font-weight:620;font-size:.95rem}
+#epCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.45vw,25px)}
+#epCards button{display:block;position:relative;text-align:left;isolation:isolate;overflow:hidden;border-radius:22px;aspect-ratio:.88;background:#181d30;box-shadow:0 8px 22px #0003}
+#epCards button:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #ffffff30;z-index:-1;background:linear-gradient(180deg,#070e2010 0%,transparent 33%,#080d1985 57%,#060a15e8 83%),linear-gradient(0deg,var(--theme),transparent 38%)}
+#epCards img{position:absolute;inset:0;width:100%;height:88%;object-fit:cover;z-index:-2;transition:transform .55s ease-out}
+#epCards button:hover img{transform:scale(1.08)}
+#epCards button:hover{box-shadow:0 0 0 2px var(--theme);transform:translateY(-3px)}
+.epNumber{display:inline-flex;justify-content:center;align-items:center;border:1px solid #ffffff50;background:#03081580;backdrop-filter:blur(14px);border-radius:10px;position:absolute;left:6%;top:5%;width:39px;height:30px;font:italic 800 .9rem Mont,sans-serif;letter-spacing:.06em}
+.epText{position:absolute;bottom:6.5%;left:8%;right:8%}
+.epText small,.epBanner small,.epIntro small{color:var(--theme);font-size:clamp(.77rem,1vw,1.03rem);font-weight:730;letter-spacing:.015em}
+.epText strong{display:block;font-size:clamp(1.15rem,2.18vw,2.65rem);letter-spacing:-.055em;font-weight:860;line-height:1.2;margin:5px 0 14px}
+.epText span{font-size:clamp(.8rem,1.07vw,1.1rem);font-weight:620;color:#e7ebf9;justify-content:space-between}
+.epText span svg{border:1px solid #ffffff46;border-radius:50%;width:31px;height:31px;padding:5px;background:#ffffff12}
+@media(prefers-reduced-motion:no-preference){
+ #epCards button:before{content:'';position:absolute;inset:-40% -75%;background:linear-gradient(116deg,transparent 43%,#fff2 50%,transparent 57%);animation:epGlow 8s ease-in-out infinite;transform:translateX(-80%)}
+ #epCards button:nth-child(2):before{animation-delay:.5s}
+ #epCards button:nth-child(3):before{animation-delay:1s}
+ #epCards button:nth-child(4):before{animation-delay:1.5s}
+ @keyframes epGlow{0%{transform:translateX(-80%)}35%,100%{transform:translateX(80%)}}
+ .epReward{animation:rise .5s ease}
+}
+.epNav,.epTeam{justify-content:space-between;flex-wrap:wrap}
+.epNav{margin:22px 0}
+.epNav>button{color:#c7d2ea;font-weight:650;gap:5px}
+.epNav>span{gap:6px;overflow-x:auto;scrollbar-width:none}
+.epNav span button{padding:9px 13px;background:#151b29;border-radius:22px;white-space:nowrap;font-size:.93rem;color:#b3bed7;font-weight:620}
+.epNav span button[aria-pressed=true]{color:var(--theme);background:#222c48}
+.epBanner{background:linear-gradient(90deg,#111525 20%,#111525ec 35%,#11152500 76%),var(--poster) right 42%/65% auto no-repeat,#111525;padding:clamp(28px,3.9vw,68px);border-radius:24px;overflow:hidden;border:1px solid #ffffff1c}
+.epBanner>div{max-width:56%;text-shadow:0 2px 15px #040613}
+.epBanner h1{font-size:clamp(2rem,4.3vw,5.1rem);font-weight:890;margin:10px 0;line-height:1.19;letter-spacing:-.055em}
+.epBanner p,#studio>p,.epFoot p,.epCard p{color:#b7c4da;margin:9px 0 20px;line-height:1.56}
+.epBanner p{color:#e0e7f5;font-size:1.08rem;margin-bottom:24px}
+.epBanner .primary,.epCard button.epMain,.epIntro .primary{color:#061127;background:var(--theme);box-shadow:none}
+.epTeam{padding:22px 0;border-bottom:1px solid #ffffff21;font-size:.95rem}
+.epTeam>div{gap:14px}
+.epTeam label,.epTeam button{color:#bdc7de;font-weight:600}
+.epTeam select,.epTeam button{max-width:200px;height:42px;background:#151c2c;color:#fff;border:1px solid #303950;border-radius:11px;padding:0 12px}
+.epTeam b{color:var(--theme);font-weight:700}
+.epTeam progress{accent-color:var(--theme);width:115px;height:9px}
+.epKeys b{color:#fddf8d}
+#studio h2{margin:31px 0 0;font-size:1.55rem}
+.epItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.epSmall{grid-template-columns:repeat(3,minmax(0,1fr))}
+.epItem{position:relative;text-align:left;gap:17px;background:linear-gradient(120deg,#171e31,#111828);border:1px solid #2b3448;border-radius:17px;padding:22px}
+.epItem:hover{border-color:var(--theme);background:#202943}
+.epItem>svg{margin-left:auto;color:#9daecc}
+.epSquare{display:grid;place-items:center;flex:none;width:54px;height:54px;color:var(--theme);background:#222e47;background:color-mix(in srgb,var(--theme) 12%,#101626);border-radius:16px}
+.epItemTxt{display:grid;gap:2px}
+.epItemTxt small{color:var(--theme);font-weight:670}
+.epItemTxt b{font-size:1.16rem}
+.epItemTxt span{color:#b1bdd6;font-size:.92rem}
+.epFoot{background:#0f1523;padding:22px 24px;border-radius:18px;margin-top:32px}
+.epFoot p{font-size:.94rem;margin:6px 0}
+.epFoot a{color:#a4cafc;display:inline-flex;align-items:center;gap:6px;margin-top:7px}
+.epGo{justify-content:space-between;margin-top:22px}
+.epGo>span{max-width:46%;color:#dbe4ff}
+.epStage{display:grid;place-items:center;padding:28px 14px;min-height:100%;background:radial-gradient(ellipse at top,#52649925,transparent)}
+.epCard{max-width:630px;width:100%;background:#101629ef;border:1px solid #ffffff22;border-radius:23px;padding:28px 36px;text-align:center;box-shadow:0 20px 80px #02071690}
+.epHead{color:var(--theme);font-weight:700;border-bottom:1px solid #ffffff1c;padding-bottom:15px}
+.epHead span{margin-left:auto;font-variant-numeric:tabular-nums}
+.epCard h2{font-size:clamp(1.4rem,3.1vw,2rem);margin:25px 0 5px}
+.epCard>small,.epMeter small{color:#bbc8e2;font-size:.9rem}
+.epGroup,.epGems{justify-content:center;margin:18px 0;flex-wrap:wrap}
+.epMeter{display:grid;padding:10px 16px;background:#ffffff09;border:1px solid #ffffff12;border-radius:12px;min-width:56px}
+.epMeter b{font-size:1.28rem}
+.epCard button,.epDigit{min-width:52px;min-height:51px;font-size:1.09rem;padding:10px 15px;font-weight:700;border-radius:13px;background:#263352;border:1px solid #ffffff20;color:white;touch-action:manipulation}
+.epCard button:disabled{opacity:.32}
+.epCard button:active:not(:disabled){transform:scale(.96)}
+.epCard button:hover:not(:disabled){border-color:var(--theme)}
+.epCard button.epMain{padding:12px 24px}
+.epDigit{color:var(--theme);background:#090f1d;border:1px solid var(--theme)}
+.epGems>div{display:grid;justify-items:center;gap:8px;color:#bac2ff;border-radius:12px;background:#1f2740;padding:12px 15px}
+.epGems .now{color:#ffdf8a;background:#473345;border:1px solid #f0b677}
+.epGems .sold{opacity:.34}
+.epRec{display:block;padding:6px;background:#ffffff09;border-radius:8px;margin-top:5px}
+.epStones{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:25px auto;max-width:320px}
+.epStones i{border-radius:50%;height:35px;width:35px;background:radial-gradient(circle at 34% 23%,#fffeff,#c48cff 21%,#753cb8 53%,#251548 70%,#b382f2);box-shadow:0 6px 8px #010217}
+.epDial{display:grid;place-items:center;border-radius:50%;width:clamp(66px,17vw,105px);aspect-ratio:1;background:radial-gradient(circle,#384466,#0a101e 64%,#7689a5 65%,#19253e 71%);border:2px solid #697b98;color:#ffcb79;line-height:1;font-size:2.4rem}
+.epDial.set{border-color:var(--theme);color:var(--theme);box-shadow:0 0 20px #63e1bf30}
+.epDial i{font-style:normal;padding-bottom:7px}
+.epReward{width:100%;max-height:235px;object-fit:cover;border-radius:16px;margin-bottom:22px}
+@media(max-width:980px){
+ .epSmall{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .epItem{padding:16px;gap:12px}
+ .epBanner>div{max-width:64%}
+ .epText strong{margin:4px 0 7px}
+ .epNumber{width:33px;height:26px;font-size:.77rem}
+ .epText span svg{width:25px;height:25px}
+ #epCards button{aspect-ratio:.78;border-radius:17px}
+ .epNav>span{width:100%}
+}
+@media(max-width:720px){
+ #epHome{padding:20px 0 3px}
+ .epH{margin-bottom:14px;gap:7px}
+ .epH h1{font-size:1.34rem}
+ .epH b{font-size:10px;padding:1px 7px}
+ .epH button{font-size:.84rem}
+ #epCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ #epCards button{aspect-ratio:1.04;border-radius:15px}
+ .epText strong{font-size:clamp(1rem,4.75vw,1.48rem);margin:2px 0}
+ .epText small{font-size:.7rem}
+ .epText span{font-size:.75rem}
+ .epNumber{font-size:.72rem;width:29px;height:24px;border-radius:8px}
+ .epNav{margin:15px 0;gap:12px}
+ .epNav span button{font-size:.8rem;padding:8px 11px}
+ .epBanner{background:linear-gradient(0deg,#0d1325 1%,#0d1325e3 36%,transparent 94%),var(--poster) 50% 30%/cover no-repeat;padding:24px 20px 20px;border-radius:18px}
+ .epBanner>div{max-width:none;margin-top:70px}
+ .epBanner h1{font-size:1.95rem;margin:6px 0}
+ .epBanner p{font-size:.92rem;margin:5px 0 15px}
+ .epBanner .primary{font-size:.93rem;min-height:43px;padding:0 16px}
+ .epItems{grid-template-columns:1fr;gap:10px}
+ .epTeam{display:grid;padding:15px 0;font-size:.86rem}
+ .epTeam>div{gap:11px;flex-wrap:wrap}
+ .epTeam select{max-width:35vw}
+ .epTeam button,.epTeam select{height:38px;padding:0 9px}
+ .epTeam progress{width:75px}
+ #studio h2{font-size:1.32rem;margin-top:21px}
+ #studio>p{font-size:.92rem;margin:6px 0 13px}
+ .epItem{padding:14px 12px;gap:12px}
+ .epSquare{width:43px;height:43px;border-radius:13px}
+ .epItemTxt b{font-size:1.03rem}
+ .epItemTxt span{font-size:.85rem}
+ .epStage{padding:12px 10px}
+ .epCard{padding:20px 13px}
+ .epGroup,.epGems{gap:6px}
+ .epCard button,.epDigit{min-height:45px;min-width:41px;padding:8px 11px}
+ .epGems>div,.epMeter{min-width:38px;padding:9px 7px;font-size:.88rem}
+ .epGems>div{flex:1}
+ .epCard p{font-size:.92rem}
+ .epHead{font-size:.9rem}
+ .epMeter b{font-size:1rem}
+}
+@media(max-width:365px){.epH h1{font-size:1.14rem}.epH b{display:none}.epText strong{font-size:.99rem}.epText span svg{height:21px;width:21px}.epText small{display:none}.epTeam progress{display:none}}
