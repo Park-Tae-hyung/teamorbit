@@ -1,0 +1,168 @@
+/* Team Orbit • rhythm stage, orbital arena, signal crew. */
+#game .b9party,#game .b9signal,#game .orbitDuel{position:relative;isolation:isolate;background:#050925;overflow-x:clip}
+#game .beat9bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:
+ radial-gradient(ellipse 88% 54% at 20% 75%,color-mix(in srgb,var(--a) 37%,transparent),transparent),
+ radial-gradient(ellipse 77% 72% at 92% 40%,color-mix(in srgb,var(--b) 62%,transparent),transparent),
+ radial-gradient(ellipse 58% 36% at 24% 0,color-mix(in srgb,var(--team) 31%,transparent),transparent),#060d27}
+.beat9bg svg{display:block}
+.beat9bg>div{position:absolute;inset:0;background:linear-gradient(#02061e5c,transparent 34%,transparent 72%,#02041773)}
+.beat9bg.b9-124>div,.beat9bg.b9-402>div{background:linear-gradient(95deg,#0b041a46,#16063228,#1414304a);box-shadow:inset 0 0 120px #08082288}
+.b9bot{display:block;overflow:visible;pointer-events:none}
+.b9jump{animation:b9nod 1s ease-in-out infinite;transform-origin:50% 61%}
+@keyframes b9nod{0%,100%{transform:translateY(-1px) rotate(-3deg)}50%{transform:translateY(4px) rotate(2deg)}}
+.b9burst{display:block;position:absolute;width:0;height:0;pointer-events:none;z-index:7}
+.b9burst i{position:absolute;top:-8px;left:-2px;width:4px;height:16px;border-radius:8px;background:var(--spark);box-shadow:0 0 7px var(--spark);transform:rotate(var(--d)) translateY(-38px)}
+.b9burst i:nth-child(even){background:#fff;height:10px;transform:rotate(var(--d)) translateY(-51px)}
+#game .orbitDuel:before{content:none}
+#game .odPanel{gap:clamp(8px,1.65dvh,18px);grid-template-rows:auto minmax(0,1fr) auto}
+#game .odTop,#game .odBottom{background:linear-gradient(110deg,#0a1130ed,#122048d9);border:1px solid #c4e0ff42;border-radius:18px;box-shadow:0 6px 20px #0507244d;padding:12px 16px}
+#game .odStats b{text-shadow:0 0 15px color-mix(in srgb,var(--c) 38%,transparent);transform-origin:0 50%}
+#game .odStats span{padding:6px 10px;background:#80a5ff14;border-radius:10px;color:#e6eeff}
+#game .odMeter{margin:8px 0 6px;height:7px}
+#game .odMeter i{background:linear-gradient(90deg,#6584ff,var(--c));border-radius:8px}
+#game .odCue{display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:-.03em;line-height:1.35;font-size:clamp(14px,3.48vw,18px)}
+#game .odCue .b9bot{width:clamp(32px,5dvh,51px);flex-shrink:0}
+#game .odGrid{gap:clamp(6px,2.45cqw,12px);background:linear-gradient(145deg,#142b52c7,#17183beb);padding:clamp(8px,2.6cqw,14px);border-radius:26px;border:1px solid #6cdfff59;box-shadow:0 12px 25px #0004,inset 0 1px #a5fbff65}
+#game .odGrid button:not(.odLit,.odYes,.odNo){background:radial-gradient(ellipse at 50% 44%,#132e56,#1b4164 39%,#192c57 56%,#101e45 75%),#121939;border-color:#76cfff52;box-shadow:inset 0 2px #c4e5ff40,inset 0 -6px #010c3082,0 4px 8px #0005}
+#game .odGrid button:not(.odLit,.odYes,.odNo):before{content:"";position:absolute;inset:13%;border-radius:50%;border:2px dashed #5aa4be61;pointer-events:none}
+#game .odGrid button.odLit{background:radial-gradient(ellipse at 50% 30%,#fff,#ccfff5 30%,#55ffd4 66%,#06bead);box-shadow:0 0 26px #4effca9e,inset 0 -6px #13859f77,inset 0 2px #fff}
+#game .odGrid button.odLit svg{filter:drop-shadow(0 3px 3px #15658566)}
+#game .odTrack{background:repeating-linear-gradient(#ffffff0a 0 2px,transparent 2px 13%),radial-gradient(ellipse 90% 56% at 50% 85%,color-mix(in srgb,var(--lane) 18%,transparent),transparent),#060629c9;border:1px solid color-mix(in srgb,var(--lane) 62%,transparent);box-shadow:inset 0 -4px 11px #ffffff19}
+#game .odTrack:after{content:"";position:absolute;inset:2% 7%;border-inline:1px dashed color-mix(in srgb,var(--lane) 35%,transparent);pointer-events:none}
+#game .odTrack .odStar:before{content:"";position:absolute;inset:-80% 22% 40%;background:linear-gradient(transparent,currentColor);opacity:.45;z-index:-1;clip-path:polygon(0 5%,31% 57%,43% 0,58% 57%,100% 10%,72% 100%,25% 100%)}
+#game .odTracks button:not(.odYes,.odNo){background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--lane) 28%,transparent),transparent),#132148}
+#game .odDock .odLatch:not(.odYes,.odNo){background:linear-gradient(110deg,#a3fff1,#55d0ff);box-shadow:0 5px 0 #17719e,0 8px 16px #0a183ba3,inset 0 1px #fff;font-size:1.35rem}
+#game .odScreen{background:#07112cd9;border:1px solid #a6d1ff45;box-shadow:inset 0 0 40px #170d5361;overflow:hidden}
+#game .odScreen:after{content:"";position:absolute;width:min(70cqw,65cqh);aspect-ratio:1;border-radius:50%;border:3px dashed color-mix(in srgb,var(--c) 54%,transparent);outline:1px solid #bde6ff4a;outline-offset:6px;animation:b9rotate 18s linear infinite}
+@keyframes b9rotate{to{transform:rotate(360deg)}}
+
+/* The signal squad changes expression according to their assigned key. */
+#game .b9signal .st-main,#game .b9party .pt-main{background:linear-gradient(134deg,#101633ec,#0e1532c7 62%,#111135e3);border:1px solid #adccff4b;box-shadow:inset 0 1px #dde9ff26,0 14px 36px #04041d5c}
+#game .b9signal .st-main{width:min(100%,600px)}
+.b9signal .st-count{border:1px solid #6ef5fa48;background:#6ef5fa0b;border-radius:20px;padding:5px 12px}
+.b9signal .st-grid{align-items:stretch}
+#game .st-main .st-pad,#game .st-ready{position:relative;background:radial-gradient(ellipse 100% 100% at 50% 20%,#364b7f,#192248);border:1px solid #a1dfff50;box-shadow:inset 0 3px #c4dfff18,inset 0 -5px #050f2c6b,0 4px 9px #0c0f2a70;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px 2px}
+#game .b9signal .st-pad{min-height:clamp(96px,20dvh,158px)}
+#game .b9signal .st-ready{padding:12px 2px}
+#game .b9signal .st-grid .st-pad:nth-child(1),#game .b9signal .st-ready:nth-child(1){background:linear-gradient(135deg,#116879,#17274c)}
+#game .b9signal .st-grid .st-pad:nth-child(2),#game .b9signal .st-ready:nth-child(2){background:linear-gradient(135deg,#6d48b4,#281956)}
+#game .b9signal .st-grid .st-pad:nth-child(3),#game .b9signal .st-ready:nth-child(3){background:linear-gradient(135deg,#aa4b28,#4d2039)}
+#game .b9signal .st-grid .st-pad:nth-child(4),#game .b9signal .st-ready:nth-child(4){background:linear-gradient(135deg,#b62469,#47195c)}
+#game .st-main .st-pad span:not(.b9burst),#game .st-ready small{font-size:clamp(12px,3.9vw,16px);font-weight:750;color:#fff;filter:none}
+.s9pilot{position:relative;width:min(85%,115px);display:flex;justify-content:center;align-items:center}
+.st-pad .s9pilot{height:clamp(65px,12dvh,116px)}
+.st-ready .s9pilot{aspect-ratio:1}
+.s9pilot svg{height:100%;width:90%;flex-shrink:0}
+.s9pilot strong{position:absolute;right:-4%;bottom:0;line-height:1!important;font-size:clamp(24px,5.5vh,44px);background:#070e29;color:var(--bot);text-align:center;display:grid;place-items:center;width:1.25em;height:1.25em;border-radius:.4em;border:1px solid var(--bot)}
+.st-ready .s9pilot strong{font-size:clamp(16px,5vw,30px)}
+.s9strip{display:flex;justify-content:space-between;color:#ffc58a;letter-spacing:.06em;font-weight:850;font-size:.92rem;align-items:center}
+.s9strip b{color:#7cfafa;font-size:1.25rem}
+#game .b9signal .st-prompts b.on{outline:2px solid #dfffff;box-shadow:0 0 16px #868affaa;background:#040722;font-size:1.4rem}
+#game .b9party .pt-main{width:min(100%,640px)}
+#game .b9party .pt-top{background:#080f2891;font-size:clamp(14px,3.4vw,18px);padding-block:10px;min-height:44px}
+#game .b9party .pt-top strong{font-variant-numeric:tabular-nums;font-size:1.08em;font-weight:800}
+#game .b9party .pt-stage{gap:clamp(9px,1.9dvh,20px);padding-inline:clamp(11px,3dvw,27px);padding-block:clamp(14px,3dvh,24px)}
+#game .b9party .pt-go{box-shadow:0 4px 0 #198dba,inset 0 2px 4px #fff7;background:linear-gradient(135deg,#a0ffe2,#56dbff);color:#08223b}
+#game .pt-finger button:not(.pt-on){opacity:.86;background:linear-gradient(166deg,#353e65,#19294f);box-shadow:inset 0 -5px 0 #070f3473,0 4px 0 #0a1532}
+#game .pt-finger button{border-radius:22px}
+#game .pt-finger .pt-on{box-shadow:0 6px 0 #177d9b,inset 0 2px 0 white,0 0 28px #5cffff60}
+#game .pt-finger button:nth-child(2).pt-on{border-color:#ffd3ee;background:linear-gradient(132deg,#ffe8a8,#ff77bc);box-shadow:0 6px #9c4b77,inset 0 2px 0 white,0 0 28px #ff7bc649}
+#game .pt-finger button:before{content:"";inset:7px;position:absolute;border-radius:17px;border:1px solid #ffffff33;pointer-events:none}
+#game .pt-finger .pt-on:before{border-color:white;border-width:2px}
+#game .pt-finger kbd{font-size:clamp(20px,3dvh,30px);padding:4px 18px}
+#game .pt-upcoming span:not(.pt-now){color:#aac3f0;background:#152347}
+#game .pt-upcoming span.pt-now{box-shadow:0 0 12px #48caff66}
+#game .pt-combo{color:#ffd8a6;line-height:1;text-shadow:0 2px 12px #ffad4742}
+#game .pt-combo b{color:#fff;font-style:italic;font-weight:900}
+#game .pt-coaster{overflow:visible}
+#game .pt-coaster .b9bot path,#game .pt-coaster .b9bot circle{fill:inherit;stroke:inherit;stroke-width:inherit}
+#game .pt-coaster .b9bot .b9jump>circle:nth-of-type(1){fill:var(--bot)}
+#game .pt-coaster .b9bot .b9jump>circle:nth-of-type(2){fill:white}
+#game .pt-coaster .b9bot .b9jump{fill:none;stroke:none}
+#game .pt-coaster .b9bot .b9jump>path:first-child{stroke:#cedbff;stroke-width:5}
+#game .pt-coaster .b9bot .b9jump>path:last-child{stroke:white;stroke-width:2}
+#game .pt-space{background:radial-gradient(closest-side,#202d78,#08082c88 47%,#4d45c435 75%,#12164000 96%)}
+#game .pt-space:before{border:1px solid #9778f485;box-shadow:0 0 28px #764af844,inset 0 0 30px #704af952}
+#game .pt-planet{background:radial-gradient(ellipse at 30% 0%,#8af5ff,#3c76c0 26%,#283c91 45%,#161445 80%);text-shadow:0 1px 3px #030e34;box-shadow:inset 0 1px 8px #96d7ff,0 0 20px #897eff91}
+#game .pt-orbit button{background:linear-gradient(146deg,#203c694d,#1c2a55);border:1px solid #73a8ff80;color:#ccd8ff;font-size:1.1rem;box-shadow:inset 0 2px #ffffff20,inset 0 -3px #04082055}
+#game .pt-gem:before{clip-path:polygon(22% 7%,78% 7%,100% 33%,50% 98%,0 33%);background:conic-gradient(from 35deg,#c7ffff,#40dfff 15%,#2784e8 15% 29%,#72faff 29% 48%,#2574e4 48% 61%,#37d5ff 61%,#fff)}
+#game .pt-gem:after{content:"";position:absolute;left:10%;top:17%;width:80%;height:16%;border-top:3px solid white;transform:rotate(-7deg)}
+#game .pt-rock{outline:1px solid #ffb066;box-shadow:0 0 12px #ee173d;}
+#game .pt-ship svg{overflow:visible}
+#game .pt-floor{background:linear-gradient(#190e3dd9 26%,#1d104684,#101138ad 78%);border-color:#9da5ff6b}
+#game .b9stage{position:absolute;inset:0;isolation:isolate;opacity:.64}
+.b9stage .pt-dancers{position:absolute;top:19%;height:48%}
+#game .pt-stage:has(.pt-steps) .b9stage{opacity:.29}
+#game .pt-grade{z-index:1;top:8%;color:#fff;opacity:1;text-shadow:0 3px 8px #060316,0 0 1px #080b1d}
+#game .pt-notes{position:absolute;inset:0;z-index:2}
+#game .pt-notes i{border-radius:14px;box-shadow:0 4px #151834,0 0 12px var(--tone),inset 0 3px #e8faff9c;line-height:1}
+#game .pt-hitzone{background:#aec9fa26;border-color:#ffeaff;box-shadow:0 0 24px #b064e7b0}
+#game .pt-steps button:not(.pt-hit){background:linear-gradient(157deg,color-mix(in srgb,var(--tone) 20%,#181031),#13152d);box-shadow:inset 0 -5px #151029;line-height:1}
+#game .pt-motiontip{font-size:13px;padding:8px}
+@media(max-height:690px){
+ #game .odTop,#game .odBottom{padding:7px 10px}
+ #game .odStats span{font-size:12px;padding:5px 7px}
+ #game .odCue{font-size:13px;gap:5px}
+ #game .odCue .b9bot{width:28px}
+ #game .b9party .pt-stage{gap:8px;padding-block:10px}
+ #game .b9party .pt-btn{padding:8px 4px;min-height:44px}
+ #game .b9party .pt-finger button{min-height:clamp(86px,18dvh,115px)}
+ #game .b9party .pt-stage p{font-size:.87rem}
+ #game .b9party .pt-stage h2{font-size:1.15rem}
+ #game .b9party .pt-main:has(.pt-danceclub) .pt-stage{gap:7px}
+ #game .b9party .pt-danceclub{height:16dvh;min-height:73px}
+ #game .b9party .pt-phrase{max-width:310px}
+ #game .b9party .pt-space{max-width:min(49dvh,93%)}
+ #game .b9party .pt-coaster{height:7.5dvh}
+ #game .b9party .pt-main:has(.pt-coaster) .pt-stage{gap:8px}
+ #game .b9signal .st-main{padding:12px;gap:8px}
+ #game .b9signal .st-pad{min-height:86px;gap:1px}
+ #game .b9signal .st-pad .s9pilot{height:clamp(55px,10dvh,90px)}
+ #game .b9signal .st-head h2{font-size:1.09rem}
+}
+@media(max-height:490px) and (min-width:470px){
+ #game .odPanel{grid-template-rows:1fr auto;gap:5px}
+ #game .odGrid{padding:6px;gap:5px}
+ #game .odTop,#game .odBottom{padding:6px}
+ #game .odStats{flex-flow:row wrap;justify-content:center;gap:4px}
+ #game .odCue .b9bot{display:none}
+ #game .odCue{font-size:13px}
+ #game .odScreen b{font-size:2rem}
+ #game .odScreen:after{display:none}
+ #game .odBottom{font-size:12px;gap:2px;min-height:0}
+ #game .odBottom b{font-size:15px}
+ #game .odTrack,#game .odTracks button{border-radius:10px}
+ #game .b9party{padding:4px}
+ #game .b9party .pt-top{min-height:30px;padding:5px 14px}
+ #game .b9party .pt-stage{min-height:0;gap:6px}
+ #game .b9party .pt-stage:has(.pt-finger){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;justify-items:center}
+ #game .b9party .pt-stage:has(.pt-finger) h2,#game .b9party .pt-stage:has(.pt-finger) p{display:none}
+ #game .b9party .pt-finger{grid-area:1/2/4/3}
+ #game .pt-finger button{height:clamp(90px,42dvh,160px)}
+ #game .b9party .pt-space{max-width:55dvh}
+ #game .b9party .pt-floor{height:51dvh}
+ #game .b9party .pt-motiontip{font-size:11px;padding:4px}
+ #game .b9party .pt-main:has(.pt-danceclub) .pt-stage{display:grid;grid-template-columns:1fr 1fr;padding:6px}
+ #game .b9party .pt-danceclub{grid-row:1/3;height:26dvh}
+ #game .b9party .pt-stage:has(.pt-danceclub) h2{font-size:1rem}
+ #game .b9party .pt-stage:has(.pt-danceclub) p{display:none}
+ #game .b9party .pt-stage:has(.pt-danceclub) .pt-steps button{font-size:1.1rem}
+ #game .b9party .pt-stage:has(.pt-danceclub) .pt-row .pt-btn{font-size:13px}
+ #game .b9signal .st-main:has(.st-prompts){grid-template-columns:42% 54%;align-items:center;padding:8px}
+ #game .b9signal .st-grid:has(.st-pad){grid-area:1/2/5/3}
+ #game .b9signal .st-pad{min-height:76px;padding:5px}
+ #game .b9signal .st-pad .s9pilot{height:46px}
+ #game .b9signal .st-ready .s9pilot{height:11dvh}
+ #game .b9signal .st-head h2{font-size:.94rem}
+}
+@media(prefers-reduced-motion:reduce){#game .orbitDuel .odScreen:after,#game .b9jump{animation:none}}
+#game .st-pad .s9pilot svg{transform:translateX(-13%)}
+#game .st-pad .s9pilot strong{font-size:clamp(22px,4.6vh,39px);right:-3%;bottom:-2%}
+#game .st-ready .s9pilot strong{bottom:0;font-size:clamp(14px,4vw,26px)}
+@media(max-height:390px) and (orientation:landscape){
+ #game .b9party{padding-block:0}
+ #game .b9party .pt-top{min-height:22px;padding-block:1px;font-size:12px}
+ #game .b9party .pt-motiontip{padding:2px 5px;font-size:10px}
+ #game .b9party .pt-stage{padding:5px 7px}
+ #game .b9party .pt-space{max-width:53dvh}
+}

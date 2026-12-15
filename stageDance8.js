@@ -1,3 +1,4 @@
+import {scene9,bot9,burst9} from './duels.js?v=9'
 export const games = [
  [74,'오로라 서바이벌','빛의 궤도를 돌며 운석을 피하고 수정을 모아요.',1,'Rocket','원하는 궤도의 칸을 누르거나 키보드 좌우 방향키로 회전해요.','빨간 운석을 피하고 파란 수정을 모으세요. 여섯 번째마다 도착 전 빛이 사라져요. 운석에 세 번 부딪히면 비행이 끝나요.','총 24개 구간에서 안전하게 통과하면 2점, 수정까지 얻으면 추가 2점이에요. 완주하면 4점이 더해져요.'],
  [109,'핑거 터보','빛나는 패드를 빠르게 누르고 콤보를 이어요.',1,'Fingerprint','왼손은 D, 오른손은 K를 사용하세요. 터치 화면에서는 패드를 누르면 돼요.','18초 동안 불이 켜진 쪽을 눌러요. 다음 순서도 미리 볼 수 있어요.','정확하게 누르면 2점, 틀리면 1점이 깎여요. 100점에 도달하면 바로 종료돼요.'],
@@ -27,13 +28,12 @@ const colors=['#42efff','#b5a1ff','#ff88c2','#ffcd68']
 export function mount(ctx) {
  const {root,signal}=ctx
  let unsub
- root.innerHTML='<section class="pt"><div class="pt-main"><div class="pt-top"></div><div class="pt-stage"></div></div></section>'
+ root.innerHTML='<section class="pt b9party party'+ctx.game.id+'">'+scene9(ctx.game.id,ctx.teamColor)+'<div class="pt-main"><div class="pt-top"></div><div class="pt-stage"></div></div></section>'
  const $=s=>root.querySelector(s), top=$('.pt-top'), stage=$('.pt-stage')
- let handle=()=>{},keymap={},tick=null,frame=0,done=false,ac=null,previous,active=true
- function audio(){}
+ let handle=()=>{},keymap={},tick=null,frame=0,done=false,previous,active=true
  function note(hz){ctx.sound(hz<180?'lose':'tap')}
  function stop(){tick=null;if(frame)cancelAnimationFrame(frame);frame=0}
- function cleanup(){stop();done=true;unsub?.();unsub=null;if(ac){ac.close().catch(()=>{});ac=null}}
+ function cleanup(){stop();done=true;unsub?.();unsub=null}
  signal.addEventListener('abort',cleanup,{once:true})
  function finish(points,msg){if(done)return;cleanup();ctx.finish(Math.min(100,Math.max(0,Math.round(points))),msg)}
  function loop(t){
@@ -63,8 +63,18 @@ export function mount(ctx) {
   handle=fn;keymap=map
   root.scrollTop=0
  }
- function act(k){if(!done&&k!=null){audio();handle(k)}}
- stage.addEventListener('click',ev=>{const b=ev.target.closest('[data-pt]');if(b&&!b.disabled)act(b.dataset.pt)},{signal})
+ function act(k){if(!done&&k!=null)handle(k)}
+ // Scoring pads register on contact. Menu choices still wait for a regular click.
+ const immediate=b=>b?.closest('.pt-finger,.pt-steps,.pt-orbit')&&b.dataset.pt!=null
+ stage.addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('[data-pt]')
+  if(ev.button===0&&immediate(b)&&!b.disabled)act(b.dataset.pt)
+ },{signal})
+ stage.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-pt]')
+  if(!b||b.disabled||(ev.detail>0&&window.PointerEvent&&immediate(b)))return
+  act(b.dataset.pt)
+ },{signal})
  document.addEventListener('keydown',e=>{
   if(done||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!root.isConnected||document.querySelector('dialog[open]')?.contains(root)===false)return
   const k=keymap[e.key]??keymap[e.key.toLowerCase()]??keymap[e.code?.replace(/^Key/,'').toLowerCase()]
@@ -72,13 +82,12 @@ export function mount(ctx) {
  },{signal})
  document.addEventListener('visibilitychange',()=>{active=!document.hidden;previous=performance.now()},{signal})
  const range=(n,list)=>Object.fromEntries(list.map((k,i)=>[k,i%n]))
- const motionText={74:'좌우로 기울여 궤도 이동',78:'가볍게 흔들어 룰렛 돌리기',109:'왼쪽은 D, 오른쪽은 K',114:'왼쪽 D · 아래 F · 위 J · 오른쪽 K',124:'누를 방향으로 기울이기'}
+ const motionText={74:'좌우로 기울여 궤도 이동',109:'왼쪽은 D, 오른쪽은 K',124:'누를 방향으로 기울이기'}
  const id=ctx.game.id
  if(ctx.sensors?.on&&motionText[id]){
   const info=document.createElement('div')
   info.className='pt-motiontip'
   info.textContent='기울이기 · '+motionText[id]+' · 가운데로 돌아오면 다시 입력'
-  if(id===78)info.textContent='모션 · '+motionText[id]
   info.hidden=!ctx.sensors.enabled?.()
   $('.pt-main').append(info)
   let previousDir=-1,last=0
@@ -86,11 +95,10 @@ export function mount(ctx) {
    if(!active||done||!root.isConnected||document.querySelector('dialog[open]')?.contains(root)===false)return
    info.hidden=ctx.sensors.enabled?.()===false
    if(info.hidden)return
-   if(id===78){if(shake&&$('.pt-wheel')&&$('.pt-go')&&!$('.pt-go').disabled)act('go');return}
    if(id===74||id===109)y=0
    const mag=Math.max(Math.abs(x),Math.abs(y)),now=performance.now()
-   if(mag<.23){previousDir=-1;return}
-   if(mag<.43)return
+   if(mag<.25){previousDir=-1;return}
+   if(mag<.42||now-last<100)return
    const d=Math.abs(x)>=Math.abs(y)?(x<0?0:3):(y<0?2:1)
    if(previousDir===d&&(id!==74||now-last<370))return
    if(previousDir!==-1&&now-last<145)return
@@ -98,7 +106,7 @@ export function mount(ctx) {
    if(id===74){if($('.pt-comet i'))act(d===0?'L':'R');return}
    const k=id===109?(d===0?0:1):d
    const node=$('[data-pt="'+k+'"]')
-   if(node&&!node.disabled&&(id!==124||node.closest('.pt-steps'))&&(id!==114||node.closest('.pt-pads')))act(String(k))
+   if(node&&!node.disabled&&(id!==124||node.closest('.pt-steps')))act(String(k))
   })
  }
  const api={show,stop,timer,finish,ctx,$,top,stage,note,range,act}
@@ -108,10 +116,10 @@ function fingers({show,ctx,$,timer,top,finish}){
  let right=0,miss=0,streak=0,longest=0,seq=arr(7).map(()=>rand(2))
  const score=()=>Math.min(100,Math.max(0,right*2-miss))
  show('핑거 터보','18초',title('빛나는 쪽을 누르세요.','첫 입력과 함께 18초가 시작돼요.')+clock+
- '<svg class="pt-coaster" viewBox="0 0 500 96" aria-label="점수 레일"><path d="M20 70 Q60 0 110 50 T202 50 T294 50 T386 50 T480 47"/>'+many(6,i=>'<circle cx="'+(20+92*i)+'" cy="'+(i?50:70)+'" r="12"/>')+'<circle class="pt-ride" cx="20" cy="70" r="9"/></svg><div class="pt-combo"><b>0</b> COMBO</div><div class="pt-upcoming"></div>'+
+ '<svg class="pt-coaster" viewBox="0 -23 500 123" aria-label="점수 레일"><defs><linearGradient id="b9rail"><stop stop-color="#69faff"/><stop offset=".4" stop-color="#999dff"/><stop offset=".8" stop-color="#ff97dc"/><stop offset="1" stop-color="#ffc471"/></linearGradient></defs><path style="stroke:url(#b9rail);stroke-width:7px" d="M20 70 Q60 0 110 50 T202 50 T294 50 T386 50 T480 47"/><path style="stroke:#fff;stroke-dasharray:6 10;stroke-width:2px" d="M20 70 Q60 0 110 50 T202 50 T294 50 T386 50 T480 47"/>'+many(6,i=>'<circle cx="'+(20+92*i)+'" cy="'+(i?50:70)+'" r="12"/>')+'<g class="pt-ride" transform="translate(20 70)"><g transform="scale(.64) translate(-44 -79)">'+bot9('#ffef67',1).replace('<svg ','<svg width="88" height="88" ')+'</g></g></svg><div class="pt-combo"><b>0</b> COMBO</div><div class="pt-upcoming"></div>'+
  grid(2,btn(0,'<b>왼쪽</b><kbd>D</kbd>')+btn(1,'<b>오른쪽</b><kbd>K</kbd>'),'pt-finger'),k=>{
   if(!right&&!miss){$('h2').textContent='다음 패드도 확인하세요.';$('p').textContent='한 번 맞히면 +2점, 잘못 누르면 −1점';timer(18,null,end)}
-  if(+k===seq[0]){right++;streak++;longest=Math.max(longest,streak);ctx.sound('hit');seq.shift();seq.push(rand(2))}
+  if(+k===seq[0]){burst9($('[data-pt="'+k+'"]'),+k?'#ffb3c5':'#71edff');right++;streak++;longest=Math.max(longest,streak);ctx.sound('hit');seq.shift();seq.push(rand(2))}
   else{miss++;streak=0;ctx.sound('lose')}
   ctx.progress?.(score())
   if(score()>=100)return end()
@@ -120,8 +128,8 @@ function fingers({show,ctx,$,timer,top,finish}){
  function paint(){
   top.lastElementChild.textContent=score()+'점 · 칩 '+Math.floor(score()/20)+'개'
   const rail=$('.pt-coaster path'),tracker=$('.pt-ride')
-  if(rail.getTotalLength){let pos=rail.getPointAtLength(rail.getTotalLength()*score()/100);tracker.setAttribute('cx',pos.x);tracker.setAttribute('cy',pos.y)}
-  Array.from($('.pt-coaster').querySelectorAll('circle:not(.pt-ride)')).forEach((node,i)=>node.classList.toggle('pt-collected',i*20<=score()))
+  if(rail.getTotalLength){let pos=rail.getPointAtLength(rail.getTotalLength()*score()/100);tracker.setAttribute('transform','translate('+pos.x+' '+pos.y+')')}
+  Array.from($('.pt-coaster').querySelectorAll(':scope > circle')).forEach((node,i)=>node.classList.toggle('pt-collected',i*20<=score()))
   $('.pt-clock b').textContent=right||miss?$('.pt-clock b').textContent:'18.0초'
   $('.pt-combo b').textContent=streak
   $('.pt-upcoming').innerHTML=seq.map((x,i)=>'<span class="'+(i?'':'pt-now')+'">'+(x?'K':'D')+'</span>').join('')
@@ -134,7 +142,7 @@ function fingers({show,ctx,$,timer,top,finish}){
 // The pilot moves between eight sectors. Obstacles grow outward to the sensor ring.
 function flight({show,ctx,$,timer,top,finish}){
  let lane=4,spin=4,lives=3,wave=0,gems=0,score=0,elapsed=0,hazards,prize,objects=[],launched=false
- const cockpit='<svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#adb8ff" d="M40 5 5 64 29 56 40 69 51 56 75 64Z"/><path fill="white" d="M40 5 19 56 35 49 40 56 45 49 61 56Z"/><path fill="#242858" d="M40 19 33 43 40 39 47 43Z"/><path fill="#58f9ff" d="M32 58 40 79 48 58 40 64Z"/></svg>'
+ const cockpit='<svg viewBox="0 0 80 90" aria-hidden="true"><defs><linearGradient id="b9hull"><stop stop-color="#79a8ef"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#6b86ca"/></linearGradient></defs><path d="M30 59L40 90 50 59Z" fill="#21deff"/><path d="M34 59L40 80 46 59Z" fill="white"/><path fill="url(#b9hull)" stroke="#183264" stroke-width="2" d="M40 3 53 29 76 55 74 65 51 55 48 66H32L29 55 6 65 4 55 27 29Z"/><path fill="#ff9c53" d="M6 54 25 37 20 56 6 63ZM74 54 55 37 60 56 74 63Z"/><path d="M40 14Q28 27 33 50H47Q52 27 40 14" fill="#12295d"/><path d="M40 20Q35 25 35 42L40 38 45 42Q45 25 40 20" fill="#62fafa"/><path d="M32 60H48" stroke="#4c66ae" stroke-width="6"/></svg>'
  const field='<div class="pt-space"><div class="pt-starscape">'+many(70,i=>'<i style="left:'+((i*13.317)%100)+'%;top:'+((i*i*17.271)%100)+'%;animation-delay:-'+(i%13)*.2+'s"></i>')+'</div><div class="pt-orbit">'+many(8,i=>'<button type="button" data-pt="'+i+'" aria-label="'+(i+1)+'번 궤도" style="--a:'+(45*i)+'deg">'+(i+1)+'</button>')+
  '</div><div class="pt-comet"></div><div class="pt-ship">'+cockpit+'</div><div class="pt-planet"><b>0</b><span>POINTS</span></div></div>'
  const info=()=>'<span>구간 '+(wave+1)+' / 24</span><strong style="color:#ff8a9c">'+'♥ '.repeat(lives)+'♡ '.repeat(3-lives)+'</strong>'
@@ -153,7 +161,7 @@ function flight({show,ctx,$,timer,top,finish}){
     for(let b of objects)b.style.transform='rotate('+b.dataset.angle+'deg) translateY('+(-330*pct)+'%) scale('+(0.18+.82*pct)+') rotate('+(pct*250)+'deg)'
     if(pct===1){
      if(hazards.includes(lane)){lives--;ctx.sound('lose');stageHint('운석 충돌 · 보호막 −1')}
-     else if(lane===prize){score+=4;gems++;ctx.sound('win');stageHint('수정 획득 · +4점')}
+     else if(lane===prize){burst9($('.pt-ship'));score+=4;gems++;ctx.sound('win');stageHint('수정 획득 · +4점')}
      else{score+=2;ctx.sound('tap');stageHint('안전 통과 · +2점')}
      ctx.progress?.(score)
      $('.pt-planet b').textContent=score
@@ -180,7 +188,11 @@ function flight({show,ctx,$,timer,top,finish}){
   $('.pt-comet').innerHTML=[prize,...hazards].map((j,i)=>'<i data-angle="'+j*45+'" class="'+(i?'pt-rock':'pt-gem')+'"></i>').join('')
   objects=[...$('.pt-comet').children]
  }
- function end(){finish(score+(lives&&wave===24?4:0),wave+'구간 비행 · 수정 '+gems+'개 획득 · '+(lives?'완주':'보호막 소진'))}
+ function end(){
+  const bonus=lives&&wave===24?4:0
+  if(bonus)ctx.progress?.(score+bonus)
+  finish(score+bonus,wave+'구간 비행 · 수정 '+gems+'개 획득 · '+(bonus?'완주 보너스 +4점':'보호막 소진'))
+ }
 }
 const lights=()=>'<div class="pt-lamps">'+many(6,i=>'<i style="--swivel:'+(-32+i*13)+'deg;--light:'+colors[i%4]+';--delay:-'+i*.3+'s"></i>')+'</div><div class="pt-stagefloor"></div>'
 function avatar(i){
@@ -212,12 +224,14 @@ function dance({ctx,show,timer,stage,$,top,finish,note,range}){
  const beat=500,lead=beat*4,total=32
  let t=0,grade=0,streak=0,high=0,exact=0,beatIndex=-5
  const pattern=arr(total).map(i=>({lane:(i%4===3?rand(4):[0,2,1,3,2,0,3,1][i%8]),at:lead+i*beat,hit:false}))
- const scene='<div class="pt-floor"><div class="pt-beams">'+many(4,i=>'<div class="pt-lane" style="--tone:'+colors[i]+'"></div>')+'</div><div class="pt-grade" aria-live="polite">준비</div><div class="pt-hitzone"></div><div class="pt-notes">'+pattern.map(n=>'<i style="--tone:'+colors[n.lane]+';left:'+(12.5+25*n.lane)+'%">'+dirs[n.lane]+'</i>').join('')+'</div></div>'
+ const ensemble='<div class="pt-dancers">'+many(3,i=>avatar(i))+'</div>'
+ const scene='<div class="pt-floor"><div class="b9stage">'+lights()+ensemble+'</div><div class="pt-beams">'+many(4,i=>'<div class="pt-lane" style="--tone:'+colors[i]+'"></div>')+'</div><div class="pt-grade" aria-live="polite">준비</div><div class="pt-hitzone"></div><div class="pt-notes">'+pattern.map(n=>'<i style="--tone:'+colors[n.lane]+';left:'+(12.5+25*n.lane)+'%">'+dirs[n.lane]+'</i>').join('')+'</div></div>'
  const controls=grid(4,dirs.map((dir,i)=>btn(i,dir)).join(''),'pt-steps')
  show('스텝 크루','32스텝',title('판정선에 맞춰 스텝을 밟아요.','화살표가 내려오면 같은 방향의 패드를 누르세요.')+scene+row(go('음악 시작'),btn('crew','합동 무대 만들기')),k=>{
   if(k==='crew')return crew()
   run()
  })
+ moveDancers(stage,2,.75)
  function crew(){
   let steps=[],section=0
   const labels=['왼쪽 스텝','무릎 굽히기','양손 들기','오른쪽 스텝']
@@ -246,7 +260,7 @@ function dance({ctx,show,timer,stage,$,top,finish,note,range}){
     if(now<0||now>=32||last===now)return
     last=now
     const ok=+k===steps[now%8]
-    if(ok){correct++;stats[Math.floor(now/8)]++;ctx.progress?.(Math.round(correct*100/32))}
+    if(ok){burst9($('.pt-steps').children[+k],colors[+k]);correct++;stats[Math.floor(now/8)]++;ctx.progress?.(Math.round(correct*100/32))}
     $('.pt-phrase').children[now%8].classList.add(ok?'pt-cleared':'pt-missed')
     $('p').textContent=(ok?'성공! ':'다음 박자에 다시! ')+'다음 동작 · '+(now===31?'마무리':labels[steps[(now+1)%8]])
     top.lastElementChild.textContent=Math.round(correct*100/32)+'점'
@@ -286,12 +300,13 @@ function dance({ctx,show,timer,stage,$,top,finish,note,range}){
   ctx.downbeat?.()
   show('스텝 크루','0점',scene+controls+'<p>판정선에 닿을 때 패드나 키보드 방향키를 누르세요.</p>',press,range(4,keys))
   const notes=Array.from($('.pt-notes').children)
-  let lastHit=0
+  let lastHit=0,dancedAt=-100
   function feedback(text,which){
    $('.pt-grade').textContent=text
    top.innerHTML='<span>'+streak+' COMBO</span><strong>'+Math.round(grade*100/total)+'점</strong>'
    stage.querySelectorAll('.pt-steps button').forEach((b,i)=>b.classList.toggle('pt-hit',i===which))
    lastHit=t
+   if(which!=null)burst9($('.pt-floor'),colors[which],12.5+25*which,85)
    $('.pt-grade').dataset.grade=text
   }
   function press(k){
@@ -309,6 +324,11 @@ function dance({ctx,show,timer,stage,$,top,finish,note,range}){
   timer((lead+beat*total)/1000,elapsed=>{
    t=elapsed
    let idx=Math.floor((t-lead)/beat)
+   if(t-dancedAt>40){
+    const n=pattern[Math.max(0,Math.min(idx,total-1))]
+    moveDancers(stage,n.lane,Math.sin((t%beat)*Math.PI/beat)*.97)
+    dancedAt=t
+   }
    if(idx>beatIndex){
     beatIndex=idx
     $('.pt-floor').classList.toggle('pt-downbeat',idx%2===0)

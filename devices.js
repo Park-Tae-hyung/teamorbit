@@ -1,4 +1,4 @@
-import {motionSession} from './motion.js'
+import {motionSession} from './motion.js?v=9'
 import {icon} from './assets/icons.js'
 const $=s=>document.querySelector(s)
 export const devices={}
@@ -27,20 +27,20 @@ export const phone=motionSession(s=>{
  const el=$('dialog[open] #gyro')||$('#liveRoom:not([hidden]) #gyro'), button=$('[data-act="sensors"]')
  if(button&&button.getAttribute('aria-pressed')!==String(s.connected))button.setAttribute('aria-pressed',s.connected)
  if(!el){if(s.msg&&!$('dialog[open]')&&s.desc)window.dispatchEvent(new CustomEvent('orbitNotice',{detail:s.desc}));return}
- const status=$('#gyroStatus'), toggle=$('#gyroToggle')
+ const status=el.querySelector('#gyroStatus'), toggle=el.querySelector('#gyroToggle')
  let txt=s.connected?'동작 끄기':s.requested?'연결 취소':'동작 켜기'
  if(toggle.textContent!==txt)toggle.textContent=txt
  if(s.desc)status.textContent=s.desc
  else if(!s.connected&&!s.requested)status.textContent='터치로도 진행할 수 있어요.'
- const live=$('#gyroLive')
+ const live=el.querySelector('#gyroLive')
  if(live.hidden===s.connected)live.hidden=!s.connected
  if(s.connected){
-   $('#gyroDot').style.transform='translate('+s.x*20+'px,'+s.y*20+'px)'
+   el.querySelector('#gyroDot').style.transform='translate('+s.x*20+'px,'+s.y*20+'px)'
    const canZero=s.hasTilt&&el.dataset.mode!=='shake'
-   $('#gyroZero').hidden=!canZero
-   $('#gyroLevel').hidden=!canZero
+   el.querySelector('#gyroZero').hidden=!canZero
+   el.querySelector('#gyroLevel').hidden=!canZero
    const msg=[canZero?'기울기 감지':'',el.dataset.mode==='tilt'?'':s.hasMotion?'흔들기 '+s.count+'회':'흔들기 대기 중'].filter(Boolean).join(' · ')
-   if($('#gyroCount').textContent!==msg)$('#gyroCount').textContent=msg
+   if(el.querySelector('#gyroCount').textContent!==msg)el.querySelector('#gyroCount').textContent=msg
  }
 })
 export function phoneInfo(id){

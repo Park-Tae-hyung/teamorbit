@@ -1,7 +1,9 @@
-import {createMusic,titles} from './music8.js?v=8'
-import {games,byId,categories,editions,programOf} from './catalog8.js?v=8'
-import {events} from './league.js?v=8'
-import {devices,phone,phoneInfo} from './devices.js?v=8'
+import {tracks} from './tracks9.js?v=9'
+import {offer} from './vocal9.js?v=9'
+import {createMusic} from './music9.js?v=9'
+import {games,byId,categories,editions,programOf} from './catalog8.js?v=9'
+import {events} from './league.js?v=9'
+import {devices,phone,phoneInfo} from './devices.js?v=9'
 import {icon} from './assets/icons.js'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const esc=t=>String(t??'').replace(/[<>&"']/g,v=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[v]))
@@ -23,6 +25,10 @@ function getContext(){
  }catch{return null}
 }
 const music=createMusic({getContext,muted:()=>state.muted})
+function unmute(){if(state.muted){state.muted=false;sync();save()}}
+function vocalOffer(g,start,anchor=start,teacher=false){
+ offer(g,start,anchor,unmute,music.stop,teacher)
+}
 function wakeAudio(){
  if(audio&&audio.state!=='running'&&!state.muted){getContext();music.sync()}
 }
@@ -88,6 +94,7 @@ function epDialog(id,n=epTeam){
  epSingle=g;epStart=n
  const e=edition
  pop(g.title,'<div class="epIntro" style="--theme:'+e.color+'"><small>'+e.title+'　·　약 '+g.mins+'분</small><p>'+esc(g.desc)+'</p>'+steps(g)+phoneInfo(g.id)+'<div class="epGo"><span>'+icon('UsersRound',18)+esc(state.teams[n])+'</span><button class="primary playIcon" data-act="epLaunch">'+icon('Play',18)+'시작하기</button></div></div>')
+ vocalOffer(g,$('[data-act=epLaunch]'),$('.epGo'))
  phone.refresh()
 }
 function epFinish(g,n,score,summary,root){
@@ -192,7 +199,7 @@ function topicView(){
 }
 const openLink=(link,text)=>'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+text+icon('ExternalLink',15)+'</a>'
 function videoList(p){
- return '<div class="sourceInfo"><b>QR 대전 · '+esc(p.title)+'</b><p>교사가 방을 열고 행사와 경기 수를 선택해요. 각자 휴대폰으로 QR을 스캔하고 팀을 골라 입장하세요.</p><p>게임을 끝내면 점수가 자동으로 제출돼요. 교사가 경기를 마칠 때까지 결과 화면을 유지하세요.</p><span>'+icon('Music2',18)+' K-POP · '+p.song+'</span></div>'+
+ return '<div class="sourceInfo"><b>QR 대전 · '+esc(p.title)+'</b><p>교사가 방을 열고 행사와 경기 수를 선택해요. 각자 휴대폰으로 QR을 스캔하고 팀을 골라 입장하세요.</p><p>게임을 끝내면 점수가 자동으로 제출돼요. 교사가 경기를 마칠 때까지 결과 화면을 유지하세요.</p><span>'+icon('Music2',18)+' Suno · '+p.song+'</span></div>'+
  (p.source?'<div class="channel">'+openLink(p.source[0],'참고 활동 · '+p.source[1])+'</div>':'')
 }
 function intro(id,team=0,ongoing=false){
@@ -208,6 +215,7 @@ function intro(id,team=0,ongoing=false){
  modal.innerHTML='<div class="overview"><aside class="overviewArt" style="--poster:url('+g.art+')"><div><small>추천 행사</small><h3>'+esc(p.title)+'</h3><span>'+esc(p.people)+' · '+esc(p.time)+'</span><p>'+esc(p.info)+'</p>'+'<strong class=trackName>♫ '+p.song+'</strong>'+'</div></aside><div class="briefing"><button class="circle dclose" data-act="back" aria-label="닫기">'+icon('X',20)+'</button><div class="briefHeader">'+stepsHTML+'</div><div class="switcher">'+['게임 방법',courseTab,'팀 대전'].map((a,i)=>'<button data-page="'+i+'" aria-pressed="'+(i===0)+'">'+a+'</button>').join('')+'</div><div class="readPane"><div data-content="0">'+variant+steps(g)+phoneInfo(g.id)+'<div class="teamTip"><b>'+icon('Lightbulb',16)+'진행 팁</b>'+(g.id===126?'한 사람은 좌우 방향을, 다른 사람은 앞뒤 방향을 맡아요. 공의 속도가 빨라지면 먼저 멈출 신호를 정해요.':esc(p.tip))+'</div></div><div data-content="1" hidden>'+related+'</div><div data-content="2" hidden>'+videoList(p)+'</div></div><div class="launch controls"><label class="teamchoice"><select id="pick" aria-label="플레이할 팀" '+(ongoing?'disabled':'')+'>'+state.teams.map((s,i)=>'<option value="'+i+'" '+(i===team?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select>'+icon('ChevronDown',18)+'</label><button class="primary playIcon" data-act="start">'+icon('Play',18)+'<span>'+(ongoing?(course.index+2)+'단계 시작':'시작하기')+'</span></button>'+heart(g.id)+'</div></div></div>'
  modal.setAttribute('aria-label',g.title)
  if(!modal.open)modal.showModal()
+ vocalOffer(g,$('#modal [data-act=start]'),$('#modal .launch'))
  modal.scrollTop=0;phone.refresh()
 }
 function page(i){
@@ -246,6 +254,8 @@ function begin(g,n,online=null){
  $('#lobby').hidden=true;$('#play').hidden=false
  $('#play').innerHTML='<div class="roundtop"><img alt="" src="assets/mark.svg"><strong>'+g.title+'</strong><span class="teamname">'+(course?(course.index+1)+'/3 · ':'')+esc(team)+'</span>'+(devices[g.id]?'<button class="util" aria-label="동작 설정" title="동작 설정" data-act="sensors">'+icon('Smartphone',21)+'</button>':'')+'<button class="audio util" data-act="sound"></button><button class="fs util" data-act="full"></button><button class="util" aria-label="플레이 방법" title="플레이 방법" data-act="help">'+icon('CircleHelp')+'</button><button class="circle" aria-label="게임 나가기" data-act="leave">'+icon('X',20)+'</button></div><section id="game" style="--cover:url('+g.art+')"></section>'
  sync();phone.refresh();const root=$('#game')
+ const teamColor=online?.teamColor??['#6fb6ff','#ff7986','#52e7bb','#ffd571','#c599ff','#ff995e','#58deff','#ff90ce'][n%8]
+ $('.roundtop .teamname').style.setProperty('--team9',teamColor)
  music.game(g)
  signal.addEventListener('abort',()=>music.stop(),{once:true})
  function finish(score,summary=''){
@@ -263,35 +273,27 @@ function begin(g,n,online=null){
   root.innerHTML='<section class="resultbox"><div><span class="bigicon">'+icon('Trophy',68)+'</span><h2>'+esc(team)+' · '+g.title+'</h2><div class="points">'+score+'점</div><p>'+esc(summary)+'</p>'+tally+'<div class="controls"><button class="secondary" data-act="retry">'+icon('RotateCcw',18)+'다시 도전</button>'+(course&&course.index<2?'<button class="primary" data-act="nextleg">다음 게임'+icon('ChevronRight',17)+'</button>':state.teams.length>1?'<button class="primary" data-act="nextteam">'+esc(state.teams[next])+' 차례</button>':'')+'</div><button data-act="closegame">게임 목록으로</button></div></section>'
   root.scrollTop=0
  }
- try{g.run({game:g,listening:music.listening,songTime:music.songTime,downbeat:music.downbeat,records:online?.records??epScore(team),root,team,sensors:phone.bind(signal),teams:online?.teams??[...state.teams],signal,sound,bgm:true,progress:online?.progress,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
+ try{g.run({game:g,teamColor,listening:music.listening,songTime:music.songTime,downbeat:music.downbeat,records:online?.records??epScore(team),root,team,sensors:phone.bind(signal),teams:online?.teams??[...state.teams],signal,sound,bgm:true,progress:online?.progress,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
 }
 function closegame(){
  controller?.abort();phone.stop();active=null;course=null;done=false;modal.close();$('#play').hidden=true;$('#play').replaceChildren();$('#lobby').hidden=false;runningEpisode=false;if(edition)epOpen(edition.id,false);catalog();sync();lastChange=performance.now();window.scrollTo(0,scrollY0);if(livePlaying){livePlaying=false;liveReturn()}
 }
 function soundcheck(){
  if(active||modal.open)return
- const tracks=[
-  ['dance',128,'댄스 팝 · 팝콘 팡팡'],['rock',147,'밴드 팝 · 스타 골키퍼'],
-  ['cheer',120,'응원 댄스 · 스텝 크루'],['rush',157.5,'드럼 앤 베이스 · 혜성 질주'],
-  ['groove',122.5,'펑키 팝 · 아이스 컬링'],['summer',112,'트로피컬 팝 · 바람 돛단배'],
-  ['arena',148,'팀 대전 · 교사 화면'],['results',138,'경기 순위 발표'],['victory',132,'최종 우승 무대']
- ]
- const render=(key,n,playing)=>'<i>'+String(n+1).padStart(2,'0')+'</i><span><strong>'+titles[key]+'</strong><small>'+tracks[n][2]+'</small></span><em>'+tracks[n][1]+' BPM</em>'+icon(playing?'Pause':'Play',18)
- pop('K-POP 사운드트랙','<p>게임과 대결 무대를 위한 오리지널 연주곡 9곡입니다. 곡을 누르면 반복 재생하고, 다시 누르면 멈춰요.</p><div class="listenList">'+tracks.map(([k],n)=>'<button aria-pressed="false">'+render(k,n,false)+'</button>').join('')+'</div>')
+ const list=tracks.map(t=>'<div class="track9"><img loading="lazy" alt="" src="'+byId(t.ids[0]).art+'"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.genre)+' · '+t.bpm+' BPM</small><p>'+t.ids.map(id=>esc(byId(id).title)).join(' · ')+'</p></div><div class="mix9"><button aria-label="'+esc(t.title)+' 연주곡 듣기" aria-pressed="false">'+icon('Play',14)+' 연주</button>'+openLink(t.url,'Suno')+'</div></div>').join('')
+ pop('Suno 음악실','<p>보컬 12곡과 게임용 연주곡 12곡을 준비했어요. Suno에서 보컬을 듣거나 연주 버튼으로 이곳에서 미리 들어 보세요. BPM은 연주곡 기준이에요.</p><div class="album9">'+list+'</div>')
  let selected=-1
- const buttons=$$('.listenList button')
- buttons.forEach((b,i)=>b.onclick=()=>{
-  if(selected===i){music.stop();selected=-1}
-  else{
-   selected=i
-   if(state.muted){state.muted=false;sync();save()}
-   music.listen(tracks[i][0])
-  }
+ const buttons=$$('.album9 button')
+ function toggle(i){
+  if(selected===i||i<0){music.stop();selected=-1}
+  else{unmute();selected=i;music.listen(tracks[i].key)}
   buttons.forEach((btn,j)=>{
    btn.setAttribute('aria-pressed',String(selected===j))
-   btn.innerHTML=render(tracks[j][0],j,selected===j)
+   btn.innerHTML=icon(selected===j?'Pause':'Play',14)+(selected===j?' 정지':' 연주')
   })
- })
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>toggle(i))
+ $$('.album9 a').forEach(a=>a.onclick=()=>toggle(-1))
  modal.addEventListener('close',()=>{
   if(!active)music.stop()
   if(location.hash==='#music')history.replaceState(null,'',location.pathname+location.search)
@@ -302,7 +304,7 @@ const actions={
  epLaunch:()=>{epTeam=epStart;runningEpisode=true;course=null;entering=true;try{modal.close();begin(epSingle,epTeam)}finally{entering=false}},
  epOther:()=>epDialog(active.id,(currentTeam+1)%state.teams.length),
  home:()=>nav('home'),all:()=>nav('all'),favorites:()=>nav('favorites'),records:board,teams:()=>setup(),top:()=>window.scrollTo(0,0),
- guide:()=>pop('이용 안내','<h3>실시간 팀 대전</h3><p>교사가 방을 만든 후 행사 유형과 경기 수를 정하고 종목을 눌러 변경하세요. 학생들은 경기 시작 전에 QR을 스캔하고 팀을 선택해요. 매 경기 종료 후 순위를 확인하고 마지막 경기까지 점수를 합산해요.</p><h3>스마트폰 조작</h3><p>동작 센서와 마이크는 원할 때만 켜세요. 공공장소에서는 터치로 참여할 수 있어요. 소리 버튼으로 음악과 효과음을 함께 켜거나 꺼요.</p><h3>한 화면에서 번갈아 즐기기</h3><p>종목을 열고 팀을 고른 뒤 시작하세요. 팀별 최고점은 이 기기에 저장돼요.</p>'),
+ guide:()=>pop('이용 안내','<h3>실시간 팀 대전</h3><p>교사가 방을 만든 후 행사 유형과 경기 수를 정하고 종목을 눌러 변경하세요. 학생들은 경기 시작 전에 QR을 스캔하고 팀을 선택해요. 매 경기 종료 후 순위를 확인하고 마지막 경기까지 점수를 합산해요.</p><h3>스마트폰 조작</h3><p>동작 센서와 마이크는 원할 때만 켜세요. 공공장소에서는 터치로 참여할 수 있어요. 소리 버튼으로 음악과 효과음을 함께 켜거나 꺼요.</p><h3>게임 음악</h3><p>바로 시작하면 게임용 연주곡이 나와요. 보컬을 들으려면 게임 안내에서 Suno 보컬을 누르고, 플레이어의 ▶ 버튼을 누른 뒤 경기를 시작하세요. 반 전체가 함께 들을 때는 교사 화면에서 재생하고 학생 휴대폰은 음소거해 보세요. 마이크를 쓰면 해당 기기의 음악이 멈춰요.</p><h3>한 화면에서 번갈아 즐기기</h3><p>종목을 열고 팀을 고른 뒤 시작하세요. 팀별 최고점은 이 기기에 저장돼요.</p>'),
  motion:()=>{paused=!paused;lastChange=performance.now();motionButton()},prev:()=>showSlide(slide-1),next:()=>showSlide(slide+1),
  sound:()=>{state.muted=!state.muted;save();sync();music.sync();if(!state.muted)sound()},
  full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('이 환경에서는 전체 화면을 지원하지 않아요.')}sync()},
@@ -374,8 +376,8 @@ window.addEventListener('hashchange',deepLink)
 deepLink()
 
 let livePlaying=false,liveReturn=()=>{}
-import {rooms} from './room.js?v=8'
-rooms({$,esc,byId,games,editions,sync,music,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
+import {rooms} from './room.js?v=9'
+rooms({$,esc,byId,games,editions,sync,music,vocalOffer,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
  play(g,opts,back){
   course=null;runningEpisode=false;liveReturn=back;livePlaying=true
   begin(g,0,opts)

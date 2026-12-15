@@ -1,5 +1,5 @@
-import {race,results,championship} from './stage7.js?v=8'
-import {events,methods,template,tally,order,start,finish,report} from './league.js?v=8'
+import {race,results,championship} from './stage7.js?v=9'
+import {events,methods,template,tally,order,start,finish,report} from './league.js?v=9'
 // Host-authoritative rounds. QR keys stay in the URL fragment.
 const enc=new TextEncoder(),dec=new TextDecoder()
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
@@ -59,11 +59,11 @@ function keepMember(secret,me){
  write(secret,me)
  try{localStorage.setItem('orbit-player-'+secret,JSON.stringify({...me,expires:Date.now()+12*3600000}))}catch{}
 }
-export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phoneInfo,refresh,sound}){
+export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phoneInfo,refresh,sound,vocalOffer}){
  const game=id=>byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=8'
+ const base=location.origin+location.pathname+'?v=9'
  const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const art=id=>'<img src="'+game(id).art+'" alt="">'
  const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
@@ -438,6 +438,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     for(let k=arr.length-1;k>0;k--){let j=Math.floor(Math.random()*(k+1));[arr[j],arr[k]]=[arr[k],arr[j]]}
     s.plan=s.plan.slice(0,s.round).concat(arr.slice(0,n-s.round));publish()
    })
+   vocalOffer(game(s.plan[s.round]),$('#lrStart'),$('#lrLength')?$('#lrStart'):$('#lrNext'),true)
    on('Start',()=>{
     if(!online||!players().length)return
     if(s.phase==='wait'&&tally(s).some(x=>!x.count)&&!confirm('빈 팀은 순위에서 제외됩니다. 첫 경기를 시작하면 신규 입장이 닫힙니다. 시작할까요?'))return
@@ -471,6 +472,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     status();return
    }
    last=signature
+   music.cancelOffer()
    track?.stop();track=null
    const g=game(s.game),waiting=s.phase==='wait',live=s.phase==='play',ended=s.phase==='end',done=s.phase==='done'
    const title=waiting?'참가자 모집 중':ended?'경기 종료':s.round+' / '+s.plan.length+'차전 · '+(live?'진행 중':'마감')
@@ -515,7 +517,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    })
    on('Join',()=>{me.choice=+$('#lrTeam').value;sound();save();send();draw()})
    if($('#lrPlay')){
-    if(!H&&!playing)music.prepare(g)
+    if(!H&&!playing){music.prepare(g);vocalOffer(g,$('#lrPlay'))}
     refresh()
     on('Play',()=>{
      const round=s.round
@@ -529,7 +531,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
       }
      }
      clearInterval(meter);pulse();meter=setInterval(pulse,1000)
-     play(g,{team:s.teams[mine().t],teams:s.teams,records:me.records,
+     play(g,{team:s.teams[mine().t],teamColor:colors[mine().t],teams:s.teams,records:me.records,
       progress(value){if(Number.isFinite(value))points=Math.round(Math.max(0,Math.min(100,value)))},
       finish(score){
        if(!playing||s.round!==round||s.phase!=='play')return

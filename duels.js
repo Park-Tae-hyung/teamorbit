@@ -46,31 +46,37 @@ const style=`
 @media(prefers-reduced-motion:reduce){.orbitDuel button{transition:none}}
 `
 const shapes={
- spark:'<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M30 2 9 27h13l-4 19 21-26H26z"/></svg>',
- star:'<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M24 1 30 17 47 18 34 30 38 47 24 37 10 47 14 30 1 18 18 17z"/></svg>',
+ spark:'<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#f78c16" stroke="#713627" stroke-width="2" stroke-linejoin="round" d="M30 2 9 27h13l-4 19 21-26H26z"/><path fill="#ffff84" d="M30 3 10 26h13l-4 15 17-20H25z"/><path fill="#fff" d="M29 5 12 25h6Z"/></svg>',
+ star:'<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M24 1 30 17 47 18 34 30 38 47 24 37 10 47 14 30 1 18 18 17z" stroke="#fff" stroke-width="1.5"/><path fill="#fff" d="M24 2v23L18 17zM46 18 24 25 30 17zM38 46 24 25 34 30zM10 46l14-21v12zM1 18l23 7-10 5z" opacity=".62"/><circle r="6" cx="24" cy="25" fill="white"/></svg>',
  arrow:'<svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 5 5 16l11 11M5 16h23" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
 }
 function surface(type){
  if(!type)return '<div class="odGrid">'+Array.from({length:9},(_,i)=>'<button data-pad="'+i+'"><span>'+(i+1)+'</span></button>').join('')+'</div>'
  if(type===1)return '<div class="odTracks"><div class="odTrack"></div><div class="odTrack"></div><button data-pad="0">'+shapes.arrow+'왼쪽</button><button data-pad="1">오른쪽'+shapes.arrow.replace('<svg','<svg style="transform:rotate(180deg)"')+'</button></div>'
  return `<div class="odDock"><button class="odOrbit" data-pad="0" tabindex="-1" aria-label="궤도에서 도킹하기"><svg viewBox="0 0 300 300" aria-hidden="true">
- <defs><radialGradient id="odCore"><stop stop-color="#37548e"/><stop offset="1" stop-color="#0a1733"/></radialGradient></defs>
+ <defs><radialGradient cx=".28" cy=".1" r=".82" id="odCore"><stop stop-color="#a8f8ff"/><stop offset=".18" stop-color="#227ec8"/><stop offset=".44" stop-color="#1a3b8a"/><stop offset="1" stop-color="#090f25"/></radialGradient>
+ <linearGradient id="odTrail"><stop stop-color="#3faaff" stop-opacity="0"/><stop offset=".86" stop-color="#44edff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
  <circle r="141" cx="150" cy="150" fill="url(#odCore)" stroke="#5b78bc"/>
+ <circle cx="150" cy="150" r="80" stroke="#45c5ff" stroke-width="1" fill="none" opacity=".36"/>
+ <path d="M76 131Q81 108 104 92L125 87 133 95 126 111 105 120 93 124 89 136ZM119 180L106 155 123 147 146 161 147 175 138 186 123 199ZM161 90L188 98 217 116 221 137 198 141 191 131 180 138 158 131 150 110Z" fill="#2ba3c4" opacity=".36"/>
+ <ellipse cx="150" cy="150" rx="105" ry="29" fill="none" stroke="#a2dcff" stroke-width="2" opacity=".32" transform="rotate(-25 150 150)"/>
+ <circle r="79" cx="150" cy="150" fill="none" stroke="#c4f6ff" opacity=".22" stroke-width="4"/>
+ <rect x="91" y="129" width="118" height="63" rx="24" fill="#040d26" opacity=".74" stroke="#5b80b8" stroke-width=".8"/>
  <circle r="99" cx="150" cy="150" fill="none" stroke="#6f97ff" opacity=".5" stroke-dasharray="1 5.22" stroke-width="9"/>
  <circle r="120" cx="150" cy="150" fill="none" stroke="#405889" stroke-width="16"/>
  <g class="odGate" transform="rotate(180 150 150)">
  <path d="M81.17 51.7A120 120 0 0 1 218.83 51.7" stroke="#49e1ae" stroke-width="23" fill="none" />
  <path d="M118.94 34.09A120 120 0 0 1 181.06 34.09" stroke="#ffe080" stroke-width="26" fill="none"/>
  <path d="M150 9v41" stroke="#fff" stroke-width="2"/></g>
- <g class="odShip"><circle cx="150" cy="30" r="18" fill="#97e4ff" opacity=".37"/><path d="M162 30l-22-14 5 14-5 14z" fill="white" stroke="#16375d" stroke-width="2"/></g>
+ <g class="odShip"><circle cx="150" cy="30" r="18" fill="#97e4ff" opacity=".37"/><path d="M67 70Q104 30 149 30" stroke="url(#odTrail)" stroke-width="4" fill="none"/><path d="M143 26L130 30 143 34Z" fill="#ffc845"/><path d="M166 30L139 15 142 26 140 30 142 34 139 45Z" fill="#d7f0ff" stroke="#0c2144" stroke-linejoin="round" stroke-width="2"/><path d="M143 31 139 44 165 31Z" fill="#97b4f4"/><path d="M158 30 146 26V34Z" fill="#106cb3"/><path d="M142 23L151 25 141 18Z" fill="#fff"/></g>
  <text class="odJudge" text-anchor="middle" x="150" y="155" font-size="24">대기</text><text class="odLap" text-anchor="middle" font-size="14" x="150" y="180">1 / 10</text></svg></button>
  <button class="odLatch" data-pad="0">도킹</button></div>`
 }
 
-function race({root,finish,progress,signal,sound=()=>{}},type){
+function race({root,finish,progress,signal,sound=()=>{},teamColor,downbeat},type){
  const count=type===2?10:20
  const msg=['번개가 뜬 패드를 누르세요','별이 흰 선에 닿을 때 같은 쪽을 누르세요','우주선이 노란 구간에 올 때 도킹하세요'][type]
- root.innerHTML='<style>'+style+'</style><div class="orbitDuel od'+type+'"><div class="odPanel"><div class="odTop"><div class="odStats"><b class="odScore">0점</b><span class="odCount">0 / '+count+'</span><span class="odTime"></span></div><div class="odMeter"><i></i></div><div class="odCue">'+msg+'</div></div><div class="odArena">'+surface(type)+'<div class="odScreen"><b>3</b><span>준비하세요</span></div></div><div class="odBottom"><b aria-live="polite">도전 준비</b><span>연속 성공 0</span></div></div></div>'
+ root.innerHTML='<style>'+style+'</style><div class="orbitDuel od'+type+'">'+scene9(401+type,teamColor)+'<div class="odPanel"><div class="odTop"><div class="odStats"><b class="odScore">0점</b><span class="odCount">0 / '+count+'</span><span class="odTime"></span></div><div class="odMeter"><i></i></div><div class="odCue">'+bot9(['#54fdd0','#ff8cd6','#85ccff'][type],type)+msg+'</div></div><div class="odArena">'+surface(type)+'<div class="odScreen"><b>3</b><span>준비하세요</span></div></div><div class="odBottom"><b aria-live="polite">도전 준비</b><span>연속 성공 0</span></div></div></div>'
  const find=s=>root.querySelector(s), pads=Array.from(root.querySelectorAll('[data-pad]'))
  const scoreEl=find('.odScore'),counter=find('.odCount'),timeEl=find('.odTime'),meter=find('.odMeter i'),call=find('.odBottom b'),runEl=find('.odBottom span'),shade=find('.odScreen')
  const lanes=root.querySelectorAll('.odTrack'),gate=find('.odGate'),ship=find('.odShip'),judge=find('.odJudge'),lap=find('.odLap')
@@ -84,6 +90,7 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   // One beat window per note. The first note gets a fixed approach interval.
   starts.push(starts[i]+(type===0?1040-18*i:type===1?(i===0?1775:750):2130-63*i))
  }
+ if(type===1)downbeat?.()
  const end=starts[count],origin=performance.now()+2100
  let current=-1,score=0,streak=0,hits=0,locked=false,ended=false,anim,lastNum=4,accuracy=''
  if(type===1){
@@ -109,6 +116,10 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   }
   if(!type){pad.classList.remove('odLit');pad.textContent=pts?'✓':'×';pad.setAttribute('aria-label',accuracy)}
   pad.classList.add(pts?'odYes':'odNo')
+  if(pts){
+   burst9(type===1?lanes[picks[current]]:pad,type===1&&picks[current]?'#f49fff':'#80fff6',50,type===1?82:50)
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)scoreEl.animate?.([{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:175})
+  }
   sound(pts?'hit':'lose')
  }
  function advance(i){
@@ -155,8 +166,9 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
   if(type===1){
    bars.forEach((n,i)=>{
     const before=starts[i+1]-375-t
-    n.hidden=i<current||i===current&&locked||before>1320||before< -375
-    if(!n.hidden)n.style.transform='translateY('+((.82-.085-before/1550)*100/.17)+'%)'
+    const hidden=i<current||i===current&&locked||before>1320||before< -375
+    if(n.hidden!==hidden)n.hidden=hidden
+    if(!hidden)n.style.transform='translateY('+((.82-.085-before/1550)*100/.17)+'%)'
    })
   }else if(type===2){
    const angle=360*(t-starts[current])/(starts[current+1]-starts[current])
@@ -196,4 +208,76 @@ function race({root,finish,progress,signal,sound=()=>{}},type){
  }
  signal.addEventListener('abort',()=>cancelAnimationFrame(anim),{once:true})
  loop()
+}
+
+// One small vector set per match, rather than a bitmap scaled to the player's screen.
+const stamp=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+export function scene9(id,teamColor){
+ const [a,b]=({74:['#14bff3','#8752fa'],91:['#55ffd6','#b869ff'],109:['#ff8941','#ff3883'],124:['#f561d5','#5f6cff'],401:['#39ffcc','#3190ff'],402:['#ff51dc','#9353ff'],403:['#68deff','#4e52fe']})[id]
+ const space=id===74||id===403,stage=id===124||id===402
+ const tone=/^#[a-f0-9]{6}$/i.test(teamColor)?teamColor:a
+ const stars=stamp(93,i=>`<circle cx="${i*683%999}" cy="${(i*927+26)%838}" r="${.6+i%4*.47}" opacity="${.18+.15*(i%6)}" fill="#e4fbff"/>`)
+ const planet=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(-24) scale(${r/100})">
+ <ellipse rx="193" ry="25" fill="none" stroke="${a}" stroke-width="10" opacity=".39"/>
+ <circle r="101" fill="url(#b9Planet)" stroke="${a}" stroke-width="2"/>
+ <path d="M-95 -37Q0 -4 95 -36M-89 -51Q0 -27 90 -50M-81 60Q0 83 82 58" stroke="white" opacity=".13" stroke-width="6" fill="none"/>
+ <path d="M-196 0A196 26 0 0 0 196 0M-180 0A180 21 0 0 0 180 0" stroke="#e0e5ff" opacity=".55" stroke-width="3" fill="none"/></g>`
+ const skyline=space||stage?"":stamp(35,i=>{
+  const h=(i*123%180)+60, x=i*30
+  return `<g transform="translate(${x} ${820-h})"><rect width="29" height="${h}" fill="#0b1231"/><rect width="24" height="${h}" fill="url(#b9Windows)" opacity="${.16+(i%4)*.1}"/><path d="M4 0h20v${h}" fill="none" stroke="${i%3?a:b}" opacity=".6" stroke-width="2"/><path d="M12 0v-22" stroke="#454588" stroke-width="3"/><circle cx="12" cy="-22" r="2" fill="#ffc0e2"/></g>`
+ })
+ const crowd=!stage?"":stamp(47,i=>{
+  const col=[a,b,'#fff38c','#ed9dff'][i%4],h=i*97%41
+  return `<g transform="translate(${i*22} ${810-h})"><path d="M-17 55V25Q0 0 17 25V55" fill="#050923"/><circle r="11" fill="#050923"/><g transform="rotate(${i*31%80-40})"><path d="M0 23l-15 -42" stroke="#060926" stroke-width="8"/><rect x="-18" y="-44" width="6" height="24" rx="3" fill="${col}"/><circle cx="-15" cy="-42" r="11" fill="${col}" opacity=".16"/></g></g>`
+ })
+ const concert=`<g opacity=".65">${stamp(9,i=>`<path d="M${80+i*104} 0h12l${160-i*40+140} 775h-280z" fill="url(#b9Beam)" transform="rotate(${i%2?8:-8},${80+i*104},0)"/>`)}</g>
+ ${stamp(7,i=>`<ellipse cx="500" cy="735" rx="${640-i*19}" ry="${550-i*22}" stroke="${i%2?a:b}" opacity="${.5-i*.06}" stroke-width="3" fill="none"/>`)}
+ ${stamp(45,i=>`<rect x="${i*23}" y="${734-i*227%120}" width="12" height="${130}" fill="${i%2?b:a}" opacity=".5"/>`)}
+ ${crowd}`
+ const radar=`<g fill="none" stroke="${a}" stroke-width="1.2" opacity=".3">
+ ${stamp(6,i=>`<circle cx="500" cy="444" r="${308+i*26}" stroke-dasharray="${i%2?'2 8':'64 8'}"/>`)}
+ ${stamp(18,i=>`<path d="M785 444h${45+i%3*33}" transform="rotate(${i*20},500,444)"/>`)}</g>
+ ${planet(200,186,id===74?110:89)}${planet(810,726,125)}`
+ const city=`${id===401?'<path d="M204 8L110 237l86-32-98 268 177-358-76 17 42-124M817 10l-58 161 72-19-87 163 157-221-74 19 34-103" fill="'+a+'" opacity=".4"/>':planet(765,238,103)}
+ ${skyline}<rect y="805" width="1000" height="95" fill="#070b24"/>
+ <g stroke="${a}" opacity=".37">${stamp(17,i=>`<path d="M${i*63} 806L${(i-8)*135+500} 928"/>`)}${stamp(6,i=>`<path d="M0 ${806+i*i*3}h1000"/>`)}</g>`
+ return `<div class="beat9bg b9-${id}" aria-hidden="true" style="--a:${a};--b:${b};--team:${tone}">
+ <svg viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+ <defs>
+ <linearGradient id="b9Beam" x2="0" y2="1"><stop stop-color="${a}" stop-opacity=".66"/><stop offset=".7" stop-color="${b}" stop-opacity=".09"/><stop offset="1" stop-color="${a}" stop-opacity=".56"/></linearGradient>
+ <radialGradient id="b9Planet" cx=".22" cy=".14" r=".9"><stop stop-color="#eeffff"/><stop offset=".2" stop-color="${a}"/><stop offset=".51" stop-color="${b}"/><stop offset="1" stop-color="#131344"/></radialGradient>
+ <pattern id="b9Windows" patternUnits="userSpaceOnUse" width="9" height="14"><rect width="5" height="7" rx="1" fill="${a}"/><rect y="9" width="5" height="3" fill="${b}"/></pattern>
+ </defs>${stars}${stage?concert:space?radar:city}
+ </svg><div></div></div>`
+}
+
+// Perspective visor and signal lights. Used as the team's crew in the relay games.
+export function bot9(tone,face=0){
+ const eyes=[
+ '<path d="M32 51V43M56 51V43"/>',
+ '<path d="M26 48q6-11 12 0M50 48q6-11 12 0"/>',
+ '<path d="M26 48l12-1M56 52V43"/>',
+ '<path d="M27 44l10 5M61 44l-10 5"/>'
+ ][face%4]
+ return `<svg viewBox="0 0 88 88" aria-hidden="true" class="b9bot" style="--bot:${tone}">
+ <ellipse cx="44" cy="79" rx="25" ry="4" fill="#030819" opacity=".42"/>
+ <g class="b9jump"><path d="M44 24V10" fill="none" stroke="#b0c9ff" stroke-width="4"/><circle cx="44" cy="9" r="6" fill="${tone}"/><circle cx="42" cy="7" r="2.3" fill="#fff"/>
+ <rect x="2" y="36" width="84" height="24" rx="10" fill="${tone}"/><rect x="5" y="37" width="78" height="19" rx="9" fill="#526091"/>
+ <rect x="11" y="19" width="66" height="53" rx="22" fill="#829fc9"/><rect x="11" y="16" width="66" height="49" rx="22" fill="#d3defa"/>
+ <path d="M20 31Q27 16 45 20" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+ <rect x="15" y="31" width="58" height="32" rx="15" fill="#0a1133" stroke="#647498" stroke-width="1.6"/>
+ <path d="M18 46Q20 29 58 35L36 43Z" fill="#455587" opacity=".6"/>
+ <g stroke="${tone}" fill="none" stroke-width="5" stroke-linecap="round">${eyes}</g>
+ <path d="M40 53q4 5 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></svg>`
+}
+export function burst9(el,tone='#51fcd4',cx=50,cy=50){
+ if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches||!el.animate)return
+ const holder=document.createElement('span')
+ holder.setAttribute('aria-hidden','true')
+ holder.className='b9burst'
+ holder.style.cssText='--spark:'+tone+';left:'+cx+'%;top:'+cy+'%'
+ holder.innerHTML=stamp(9,i=>'<i style="--d:'+i*40+'deg"></i>')
+ el.append(holder)
+ const anim=holder.animate([{opacity:1,transform:'scale(.18)'},{opacity:.88,offset:.48},{opacity:0,transform:'scale(1.25)'}],{easing:'ease-out',duration:380})
+ anim.onfinish=anim.oncancel=()=>holder.remove()
 }
