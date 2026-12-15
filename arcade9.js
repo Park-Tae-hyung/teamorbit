@@ -126,7 +126,7 @@ export function mount({root,signal,finish,progress,sound,muted,sensors}){
   if(e.key==='ArrowRight'||e.code==='KeyD'){e.preventDefault();turn(1)}
   if(e.key===' '&&started){e.preventDefault();pause(!paused)}
  },{signal})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)},{signal})
+ document.addEventListener('visibilitychange',()=>{last=undefined;if(document.hidden)pause(true)},{signal})
  let sx=0;field.onpointerdown=e=>{sx=e.clientX;field.setPointerCapture?.(e.pointerId)}
  field.onpointerup=e=>turn(Math.abs(e.clientX-sx)>18?Math.sign(e.clientX-sx):Math.sign(e.clientX-field.clientWidth*.5))
  const opts=[...$('Options').children]
@@ -134,21 +134,35 @@ export function mount({root,signal,finish,progress,sound,muted,sensors}){
  $('Start').onclick=()=>{
   if(started)return
   relay=$('RelayCheck').checked
-  menu.hidden=true;started=true;time=-2.95;draw();updateTilt();sound('tap')
+  menu.hidden=true;started=true;time=-2.95;last=performance.now();draw();updateTilt();sound('tap')
   if(!muted())try{
    const Audio=window.AudioContext||window.webkitAudioContext
    const ac=new Audio(),o=ac.createOscillator(),g=ac.createGain(),filter=ac.createBiquadFilter()
    filter.frequency.value=240;o.type='sawtooth';o.frequency.value=48;g.gain.value=.015;o.connect(filter).connect(g).connect(ac.destination);o.start();ctx={ac,o,g}
   }catch{}
  }
- let render=renderer(field)
- field.querySelector('canvas')?.addEventListener('webglcontextlost',ev=>{
-  if(signal.aborted)return
-  ev.preventDefault()
+ let render=renderer(field),slow=0,stalls=0
+ // Protect the input rate before the countdown ends. Retain the same
+ // world, gates, steering and score if the graphics backend must change.
+ function simplify(){
+  if(!render.lower)return
   const old=render
   field.replaceChildren()
   render=fallback(field)
   old.dispose()
+ }
+ function budget(ms){
+  if(!render.lower||ms<=0)return
+  slow=Math.max(0,slow+(ms>40?(ms>100?3:1):-2))
+  stalls=Math.max(0,stalls+(ms>125?1:-1))
+  if(stalls>=7){simplify();return}
+  if(slow>=10){render.lower();slow=0}
+ }
+
+ field.querySelector('canvas')?.addEventListener('webglcontextlost',ev=>{
+  if(signal.aborted)return
+  ev.preventDefault()
+  simplify()
  },{once:true,signal})
  const end=()=>{
   over=true;updateTilt();const won=hits<3;msg.textContent=won?'FINISH':'실드 소진'
@@ -159,15 +173,22 @@ export function mount({root,signal,finish,progress,sound,muted,sensors}){
  function tick(now){
   if(signal.aborted)return
   if($('TiltHelp').hidden===motionEnabled())updateTilt()
-  let dt=last===undefined?0:clamp((now-last)*.001,0,.075);last=now
-  if(document.querySelector('dialog[open]')){if(ctx)ctx.g.gain.value=0;frame=requestAnimationFrame(tick);return}
+  const delta=last===undefined?0:Math.max(0,now-last)
+  last=now
+  let dt=Math.min(.18,delta*.001)
+  if(document.hidden||document.querySelector('dialog[open]')){if(ctx)ctx.g.gain.value=0;frame=requestAnimationFrame(tick);return}
+  if(!paused)budget(delta)
   if(ctx){ctx.g.gain.value=muted()||paused||over?0:.018;ctx.o.frequency.value=46+velocity*2+Math.sin(now*.003)*3}
   if(started&&!paused&&!over&&grace>0){
    grace=Math.max(0,grace-dt);msg.textContent=grace>.36?'준비':'GO!'
    render.update({now,travel,pos,lean:lane-pos,boost:0,hit:0,gates});frame=requestAnimationFrame(tick);return
   }
   if(started&&!paused&&!over){
-   const old=time;time+=dt
+   const old=time
+   if(old<0){
+    time=Math.min(.08,time+delta*.001)
+    dt=Math.max(0,time)
+   }else time+=dt
    if(time<.55){
     msg.textContent=time<0?Math.ceil(-time):'GO!'
     if(Math.ceil(time)!==Math.ceil(old))sound(time>=0?'hit':'tap')
@@ -419,10 +440,12 @@ function trackRenderer(field,canvas,context){
    }
    return {ring,bar}
  })
- let w,h
- return {update({now,travel,pos,lean,boost,hit,gates}){
+ let w,h,resolution=1
+ return {lower(){
+  if(resolution>.55){resolution=Math.max(.54,resolution*.73);w=0}
+ },update({now,travel,pos,lean,boost,hit,gates}){
   if(w!==field.clientWidth||h!==field.clientHeight){
-   w=field.clientWidth||800;h=field.clientHeight||500;r.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1,1800/w,Math.sqrt(1350000/Math.max(1,w*h))));r.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+   w=field.clientWidth||800;h=field.clientHeight||500;r.setPixelRatio(resolution*Math.min(1.5,window.devicePixelRatio||1,1800/w,Math.sqrt(1350000/Math.max(1,w*h))));r.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
   const shift=Math.max(0,1.18-camera.aspect)*3.8
   const x=pos*3.5
@@ -481,7 +504,7 @@ function trackRenderer(field,canvas,context){
  },dispose(){
   const resources=new Set()
   scene.traverse(m=>{if(m.geometry)resources.add(m.geometry);if(m.material)resources.add(m.material);if(m.isInstancedMesh)m.dispose()})
-  resources.forEach(x=>x.dispose());flare.dispose();cityMap.dispose();asphalt.dispose();r.dispose();r.forceContextLoss()
+  resources.forEach(x=>x.dispose());flare.dispose();cityMap.dispose();asphalt.dispose();r.dispose();if(!context.isContextLost())r.forceContextLoss()
  }}
 }
 function fallback(field){

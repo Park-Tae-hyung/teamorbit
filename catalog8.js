@@ -1,5 +1,5 @@
 import * as sports from './stadium9.js?v=9'
-import * as arcade from './arcade9.js?v=9'
+import * as arcade from './arcade9.js?v=9.1'
 import * as retro from './pixel9.js?v=9'
 import * as flight from './flight9.js?v=9'
 import {cloth,mount as clothRun} from './cloth9.js?v=9'
