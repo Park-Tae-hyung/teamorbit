@@ -17,16 +17,25 @@ export const methods={
  rank:['순위점','차전별 팀 평균 순으로 참가 팀 수부터 1점까지 지급합니다. 동률은 같은 순위, 전원 미제출은 0점입니다.']
 }
 export function template(event,n){return events[event].ids.slice(0,n)}
-export function tally(s){
- const groups=s.teams.map((name,i)=>({name,i,count:0,n:0,sum:0,points:0}))
- for(const m of Object.values(s.members)){
+// Only a host's animated preview supplies a progress Map.
+// Official standings and finish() always use confirmed submissions alone.
+export function tally(s,progress=null){
+ const groups=s.teams.map((name,i)=>({name,i,count:0,n:0,playing:0,sum:0,points:0}))
+ for(const [id,m] of Object.entries(s.members)){
   const g=groups[m.t];g.count++
   if(Number.isInteger(m.score)){g.n++;g.sum+=m.score}
+  else if(progress&&s.phase==='play'){
+   const p=progress.get(id)
+   if(p&&p.round===s.round&&Number.isInteger(p.points)&&p.points>=0&&p.points<=100){
+    g.playing++
+    g.sum+=p.points
+   }
+  }
  }
  const entered=groups.filter(g=>g.count)
  for(const g of entered){
   const avg=g.sum/g.count
-  g.points=s.method==='rank'?(g.n?entered.length-entered.filter(x=>x.sum*g.count>g.sum*x.count).length:0):s.method==='avg'?Math.round(avg*10)/10:g.sum
+  g.points=s.method==='rank'?((g.n||g.sum>0)?entered.length-entered.filter(x=>x.sum*g.count>g.sum*x.count).length:0):s.method==='avg'?Math.round(avg*10)/10:g.sum
  }
  for(const g of groups)g.total=Math.round(10*(s.total[g.i]+(s.phase==='play'?g.points:0)))/10
  return groups
@@ -38,7 +47,7 @@ export function order(s){
 }
 export function start(s){
  if(!['wait','done'].includes(s.phase)||!Object.keys(s.members).length||s.round>=s.plan.length)return false
- s.game=s.plan[s.round++];s.phase='play'
+ s.game=s.plan[s.round++];s.phase='play';s.startedAt=Date.now()
  for(const m of Object.values(s.members))delete m.score
  return true
 }

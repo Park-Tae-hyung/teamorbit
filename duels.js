@@ -67,7 +67,7 @@ function surface(type){
  <button class="odLatch" data-pad="0">도킹</button></div>`
 }
 
-function race({root,finish,signal,sound=()=>{}},type){
+function race({root,finish,progress,signal,sound=()=>{}},type){
  const count=type===2?10:20
  const msg=['번개가 뜬 패드를 누르세요','별이 흰 선에 닿을 때 같은 쪽을 누르세요','우주선이 노란 구간에 올 때 도킹하세요'][type]
  root.innerHTML='<style>'+style+'</style><div class="orbitDuel od'+type+'"><div class="odPanel"><div class="odTop"><div class="odStats"><b class="odScore">0점</b><span class="odCount">0 / '+count+'</span><span class="odTime"></span></div><div class="odMeter"><i></i></div><div class="odCue">'+msg+'</div></div><div class="odArena">'+surface(type)+'<div class="odScreen"><b>3</b><span>준비하세요</span></div></div><div class="odBottom"><b aria-live="polite">도전 준비</b><span>연속 성공 0</span></div></div></div>'
@@ -97,6 +97,7 @@ function race({root,finish,signal,sound=()=>{}},type){
   locked=true;score+=pts;streak=pts?streak+1:0;hits+=pts?1:0
   const perfect=pts===(type===2?10:5)
   accuracy=perfect?'완벽!':pts?'성공':'아쉬워요'
+  progress?.(score)
   scoreEl.textContent=score+'점'
   call.textContent=accuracy+(pts?' +'+pts:'')
   call.classList.toggle('odBad',!pts)

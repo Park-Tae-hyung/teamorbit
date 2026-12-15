@@ -1,17 +1,18 @@
-import {editions,buildGames,keysFor,keySymbols} from './episodes.js'
+import {createMusic} from './music7.js?v=7'
+import {editions,buildGames,keysFor,keySymbols} from './episodes.js?v=7'
 import {programs} from './programs.js'
 import {devices,extra,deviceLabel,phone,phoneInfo} from './devices.js'
-import {cloth,mount as clothRun} from './games/cloth.js'
+import {cloth,mount as clothRun} from './games/cloth.js?v=7'
 import {icon} from './assets/icons.js'
-import * as sports from './games/sports.js'
-import * as brain from './games/brain.js'
-import * as strategy from './games/strategy.js'
-import * as creative from './games/creative.js'
-import * as mystery from './games/mystery.js'
-import * as party from './games/party.js'
-import * as arcade from './games/arcade.js'
-import * as retro from './games/retro.js'
-import * as flight from './games/flight.js'
+import * as sports from './games/sports.js?v=7'
+import * as brain from './games/brain.js?v=7'
+import * as strategy from './games/strategy.js?v=7'
+import * as creative from './games/creative.js?v=7'
+import * as mystery from './games/mystery.js?v=7'
+import * as party from './games/party.js?v=7'
+import * as arcade from './games/arcade.js?v=7'
+import * as retro from './games/retro.js?v=7'
+import * as flight from './games/flight.js?v=7'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const esc=t=>String(t??'').replace(/[<>&"']/g,v=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[v]))
 const modules=[sports,brain,strategy,creative,mystery,party,arcade,retro,flight]
@@ -35,9 +36,23 @@ const save=()=>{try{localStorage.setItem('teamorbit-1',JSON.stringify(state))}ca
 let notice
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;$('#toast').className='show';notice=setTimeout(()=>$('#toast').className='',2000)}
 let audio
+function getContext(){
+ if(state.muted)return null
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)()
+  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{})
+  return audio
+ }catch{return null}
+}
+const music=createMusic({getContext,muted:()=>state.muted})
+function wakeAudio(){
+ if(audio&&audio.state!=='running'&&!state.muted){getContext();music.sync()}
+}
+document.addEventListener('pointerdown',wakeAudio,{passive:true,capture:true})
+document.addEventListener('keydown',wakeAudio,true)
 function sound(k='tap'){
  if(state.muted)return
- try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()
+ try{if(!getContext())return
  const notes=({tap:[632],win:[523,659,784,1046],lose:[212,153],hit:[392,784]})[k]||[630]
  notes.forEach((n,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.074;osc.frequency.value=n;osc.type=k==='lose'?'triangle':'sine';osc.connect(gain).connect(audio.destination);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.06,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+.17);osc.start(t);osc.stop(t+.19)})
  }catch{}
@@ -271,6 +286,8 @@ function begin(g,n,online=null){
  $('#lobby').hidden=true;$('#play').hidden=false
  $('#play').innerHTML='<div class="roundtop"><img alt="" src="assets/mark.svg"><strong>'+g.title+'</strong><span class="teamname">'+(course?(course.index+1)+'/3 · ':'')+esc(team)+'</span>'+(devices[g.id]?'<button class="util" aria-label="동작 설정" title="동작 설정" data-act="sensors">'+icon('Smartphone',21)+'</button>':'')+'<button class="audio util" data-act="sound"></button><button class="fs util" data-act="full"></button><button class="util" aria-label="플레이 방법" title="플레이 방법" data-act="help">'+icon('CircleHelp')+'</button><button class="circle" aria-label="게임 나가기" data-act="leave">'+icon('X',20)+'</button></div><section id="game" style="--cover:url('+g.art+')"></section>'
  sync();phone.refresh();const root=$('#game')
+ music.game(g)
+ signal.addEventListener('abort',()=>music.stop(),{once:true})
  function finish(score,summary=''){
   if(signal.aborted||done)return
   done=true;controller.abort();if(modal.open)modal.close()
@@ -286,7 +303,7 @@ function begin(g,n,online=null){
   root.innerHTML='<section class="resultbox"><div><span class="bigicon">'+icon('Trophy',68)+'</span><h2>'+esc(team)+' · '+g.title+'</h2><div class="points">'+score+'점</div><p>'+esc(summary)+'</p>'+tally+'<div class="controls"><button class="secondary" data-act="retry">'+icon('RotateCcw',18)+'다시 도전</button>'+(course&&course.index<2?'<button class="primary" data-act="nextleg">다음 게임'+icon('ChevronRight',17)+'</button>':state.teams.length>1?'<button class="primary" data-act="nextteam">'+esc(state.teams[next])+' 차례</button>':'')+'</div><button data-act="closegame">게임 목록으로</button></div></section>'
   root.scrollTop=0
  }
- try{g.run({game:g.series===38||g.series===40?{...g,id:g.series}:g,records:online?.records??epScore(team),root,team,sensors:phone.bind(signal),teams:online?.teams??[...state.teams],signal,sound,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
+ try{g.run({game:g.series===38||g.series===40?{...g,id:g.series}:g,records:online?.records??epScore(team),root,team,sensors:phone.bind(signal),teams:online?.teams??[...state.teams],signal,sound,bgm:true,progress:online?.progress,muted:()=>state.muted,finish})}catch(e){console.error(e);controller.abort();root.innerHTML='<div class="empty"><h3>게임 화면을 불러오지 못했어요.</h3><button class="primary" data-act="retry">다시 시도</button><button class="secondary" data-act="closegame">게임 목록으로</button></div>'}
 }
 function closegame(){
  controller?.abort();phone.stop();active=null;course=null;done=false;modal.close();$('#play').hidden=true;$('#play').replaceChildren();$('#lobby').hidden=false;runningEpisode=false;if(edition)epOpen(edition.id,false);catalog();sync();lastChange=performance.now();window.scrollTo(0,scrollY0);if(livePlaying){livePlaying=false;liveReturn()}
@@ -297,7 +314,7 @@ const actions={
  home:()=>nav('home'),all:()=>nav('all'),favorites:()=>nav('favorites'),records:board,teams:()=>setup(),top:()=>window.scrollTo(0,0),
  guide:()=>pop('이용 안내','<h3>한 화면에서 번갈아 즐기기</h3><p>팀 설정에서 이름을 정하고 게임 시작 전에 참가 팀을 선택하세요. 게임을 마치면 다음 팀에 차례를 넘길 수 있어요.</p><h3>활동 찾기</h3><p>아이콘을 누르면 해당 주제의 프로그램이 나와요. 같은 아이콘을 다시 누르면 분류가 해제돼요. 원래 행사 이름으로도 검색할 수 있어요. 게임에서 3종 코스를 선택하면 한 팀이 세 게임을 이어서 진행해요.</p><h3>휴대폰 사용</h3><p>동작 켜기를 누르고 권한을 허용하세요. 기울기 기준은 각도 맞춤으로 바꿀 수 있어요. 카메라·위치·마이크는 지원 게임에서 선택할 때만 사용하며 기기 내에서 처리해요. 센서가 없어도 화면 조작으로 즐길 수 있어요.</p><h3>기록과 즐겨찾기</h3><p>별도 계정 없이 현재 브라우저에 저장돼요. 브라우저 데이터를 지우면 기록도 함께 사라져요.</p><h3>게임과 창작 활동</h3><p>플레이워크가 공개한 워크숍 주제 89개를 응용한 웹게임과 활동 90종이에요. 커스텀 레이스에는 오빗 러시와 밸런스 랩이 있어요. 현장 인원과 시간은 원본 행사 기준이며, 웹게임에는 별도의 규칙을 적용했어요. 영상 자료에는 장면 분석과 영상 설명, 프로그램 진행표 중 무엇을 참고했는지 표시했어요. AI 관련 활동은 미리 준비한 예시와 기기 안에서 작동하는 규칙을 사용해요. 대화형 생성 AI 서비스에 입력 내용을 보내지 않아요.</p><p>3D 그래픽을 지원하지 않는 기기에서는 간소화한 화면이 표시될 수 있어요. 전체 화면 버튼은 지원하는 브라우저에만 나타나요.</p>'),
  motion:()=>{paused=!paused;lastChange=performance.now();motionButton()},prev:()=>showSlide(slide-1),next:()=>showSlide(slide+1),
- sound:()=>{state.muted=!state.muted;save();sync();if(!state.muted)sound()},
+ sound:()=>{state.muted=!state.muted;save();sync();music.sync();if(!state.muted)sound()},
  full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('이 환경에서는 전체 화면을 지원하지 않아요.')}sync()},
  back:()=>modal.close(),addteam:()=>{let n=teamNames();if(n.length<8){setup([...n,(n.length+1)+'팀']);$('#tm'+n.length).select()}},
  clear:()=>pop('모든 기록을 초기화할까요?','<p>이 브라우저의 전체 팀 점수를 삭제합니다. 삭제한 기록은 복원할 수 없어요.</p><div class="controls"><button class="secondary" data-act="records">취소</button><button class="primary" data-act="erase">기록 삭제</button></div>'),
@@ -366,8 +383,8 @@ window.addEventListener('hashchange',deepLink)
 deepLink()
 
 let livePlaying=false,liveReturn=()=>{}
-import {rooms} from './room.js?v=6'
-rooms({$,esc,byId,games,editions,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
+import {rooms} from './room.js?v=7'
+rooms({$,esc,byId,games,editions,sync,music,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
  play(g,opts,back){
   course=null;runningEpisode=false;liveReturn=back;livePlaying=true
   begin(g,0,opts)

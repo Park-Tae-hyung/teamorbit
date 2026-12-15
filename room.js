@@ -1,5 +1,6 @@
-import {events,methods,template,tally,order,start,finish,report} from './league.js?v=5'
-import {duels} from './duels.js?v=5'
+import {race,results,championship} from './stage7.js?v=7'
+import {events,methods,template,tally,order,start,finish,report} from './league.js?v=7'
+import {duels} from './duels.js?v=7'
 // Host-authoritative rounds. QR keys stay in the URL fragment.
 const enc=new TextEncoder(),dec=new TextDecoder()
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
@@ -59,11 +60,11 @@ function keepMember(secret,me){
  write(secret,me)
  try{localStorage.setItem('orbit-player-'+secret,JSON.stringify({...me,expires:Date.now()+12*3600000}))}catch{}
 }
-export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refresh,sound}){
+export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phoneInfo,refresh,sound}){
  const game=id=>duels.find(d=>d.id===+id)||byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=6'
+ const base=location.origin+location.pathname+'?v=7'
  const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const art=id=>'<img src="'+game(id).art+'" alt="">'
  const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
@@ -74,9 +75,10 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   clean();clean=()=>{};root.hidden=true;root.replaceChildren();$('#lobby').hidden=false;history.replaceState(null,'',base);window.scrollTo(0,0)
  }
  function show(body){
+  root.classList.remove('r7Host','r7Show')
   $('#lobby').hidden=true;root.hidden=false;window.scrollTo(0,0)
-  root.innerHTML='<div class="lrWrap"><div class="lrHead"><b><img src="assets/mark.svg" width="34" alt=""> TEAM ORBIT <em>LIVE</em></b>'+btn('Exit','나가기')+'</div>'+body+'</div>'
-  on('Exit',hide)
+  root.innerHTML='<div class="lrWrap"><div class="lrHead"><b><img src="assets/mark.svg" width="34" alt=""> TEAM ORBIT <em>LIVE</em></b><div class="r7Tools"><button type="button" class="audio" data-act="sound"></button><button type="button" class="fs" data-act="full"></button>'+btn('Exit','나가기')+'</div></div>'+body+'</div>'
+  sync();on('Exit',hide)
  }
  function error(){clean();show('<h2>방을 열지 못했어요</h2><p>최신 초대 QR을 다시 스캔해 주세요. 인터넷 연결과 브라우저 저장 기능을 확인하세요.</p>')}
  function home(){
@@ -86,7 +88,8 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   show('<div class="lrIntro"><div class="lrHero"><small>TEACHER</small><h1>교사 방 만들기</h1><p>방을 만들면 참가용 QR이 나와요.<br>학생들이 입장하는 동안 경기 순서를 정하세요.</p></div>'+
    '<form id="lrForm"><label>행사 이름<input id="lrTitle" value="'+esc(preset.title)+'" maxlength="32" placeholder="예) 천안여고 AI 박람회"></label>'+
    '<div class="lrow"><b>참가 팀</b><select id="lrCount" aria-label="팀 수">'+Array.from({length:11},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'팀</option>').join('')+'</select>'+btn('Class','반 이름')+btn('Group','모둠 이름')+'</div><div id="lrNames"></div>'+
-   '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">방 만들고 QR 띄우기　→</button><small>'+notice+'</small></form></div>')
+   '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">방 만들고 QR 띄우기　→</button>'+btn('Preview','점수판 · 음악 · 우승 연출 미리보기')+'<small>'+notice+'</small></form></div>')
+  on('Preview',()=>{write('draft',{title:$('#lrTitle').value,teams:names});rehearsal(true)})
   const count=$('#lrCount')
   count.value=names.length
   function renderNames(){
@@ -202,6 +205,76 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   $('#lrByLink').onsubmit=e=>{e.preventDefault();accept(link.value,true)}
  }
  $('#joinLaunch').onclick=()=>{history.replaceState(null,'',base+'#student');guest()}
+ // A self-contained audiovisual check. No room keys, network traffic or saved results.
+ function rehearsal(startNow=false){
+  show('<div id="r7Demo"></div>')
+  history.replaceState(null,'',base+'#preview')
+  const screen=$('#r7Demo')
+  const s={teams:['블루 팀','레드 팀','그린 팀','골드 팀'],plan:[401,402],phase:'wait',method:'sum',
+   history:[],total:[0,0,0,0],round:0,members:Object.fromEntries([0,1,2,3].map(t=>[t,{t}]))}
+  const scores=[[85,75,80,65],[60,95,75,85]]
+  let clock,running,clearShow
+  const clear=()=>{
+   clearInterval(clock);running?.stop();running=null;clearShow?.();clearShow=null;music.stop()
+  }
+  clean=clear
+  function shell(html,racing=false){
+   root.classList.toggle('r7Host',racing)
+   screen.innerHTML='<div class="r7Label"><strong>미리보기</strong> 예시 점수로 진행합니다.</div>'+html
+  }
+  function final(){
+   clear()
+   while(s.round<2||s.phase==='play'){
+    if(s.phase!=='play')start(s)
+    for(const m of Object.values(s.members))m.score=scores[s.round-1][m.t]
+    finish(s)
+   }
+   root.classList.add('r7Show')
+   shell('<div id="lrStage"></div><div class="r7Exports">'+btn('DemoAgain','처음부터 보기')+btn('Again','교사 방 만들기')+'</div>')
+   clearShow=championship($('#lrStage'),{s,esc,music,host:true})
+   on('DemoAgain',()=>{clear();rehearsal(true)})
+   on('Again',()=>{hide();$('#liveLaunch').click()})
+   scrollTo(0,0)
+  }
+  function advance(){
+   clear()
+   if(!start(s))return
+   const g=game(s.game)
+   const previews=new Map()
+   shell('<div class="lrGrid r7Racing"><article id="lrContent">'+btn('DemoSkip','우승 연출 보기')+btn('Finish','이번 차전 마감','lrMain')+'</article><article id="lrAside"><div id="lrRanks"></div></article></div>',true)
+   let n=0
+   music.arena(s.round,g.id)
+   running=race($('#lrRanks'),{s,g,colors,esc,previews})
+   const reveal=()=>{
+    clear()
+    for(const m of Object.values(s.members))m.score=scores[s.round-1][m.t]
+    finish(s)
+    if(s.phase==='end')return final()
+    music.results(s.round)
+    shell('<article>'+results(s,g,colors,esc)+btn('DemoNext','2차전 시작　→','lrMain')+'</article>')
+    on('DemoNext',advance)
+    scrollTo(0,0)
+   }
+   on('DemoSkip',final)
+   on('Finish',reveal)
+   clock=setInterval(()=>{
+    n++
+    if(n===12)return reveal()
+    for(const m of Object.values(s.members)){
+     const step=5*Math.floor(scores[s.round-1][m.t]/5*Math.min(1,n/10)**[1.28,.72,.96,1.07][(m.t+s.round-1)%4])
+     previews.set(String(m.t),{points:step,time:Date.now(),round:s.round})
+    }
+    running.update()
+   },1000)
+   scrollTo(0,0)
+  }
+  if(startNow)advance()
+  else{
+   shell('<div class="lrIntro"><div class="lrHero"><small>TEAM ORBIT</small><h1>대결 연출 미리보기</h1><p>네 팀의 레이스와 우승 축하 무대를 확인하세요.<br>상단 스피커 버튼으로 소리를 조절할 수 있어요.</p></div><div class="lrGuestBody">'+btn('DemoBegin','미리보기 시작　→','lrMain')+btn('DemoSkip','우승 연출 바로 보기')+'</div></div>')
+   on('DemoBegin',advance);on('DemoSkip',final)
+  }
+ }
+
  async function run(config,tag,preferred=-1){
   const {secret,pub}=config,H=!!config.priv
   if(!window.Paho||!window.qrcode)throw Error()
@@ -212,6 +285,15 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   const me=H?null:restoreMember(secret)
   const pid=H?null:b64(await crypto.subtle.digest('SHA-256',enc.encode(me.id))).slice(0,18)
   let s=H?config:null,online=0,seen=0,playing=false,closed=false,net,dirty,qrTeam=-1,last='',tick,seq=-1,invite='',celebrated=false
+  const previews=new Map()
+  let meter,track=null,announced=-1,stopCeremony=()=>{},stamp=0
+  // Volatile progress is only sent to the host. It cannot acknowledge a
+  // submission, enter the history, or override a confirmed result.
+  function transmit(round,points){
+   if(!net||closed||H||!online)return
+   stamp=Math.max(stamp+1,Date.now())
+   net.send({id:me.id,choice:me.choice,round,points,stamp})
+  }
   const mine=()=>s?.members[pid],players=()=>Object.values(s.members),save=()=>H?write(tag,s):keepMember(secret,me)
   const age=()=>Date.now()-seen
   const send=()=>{
@@ -223,7 +305,7 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
    }
    if(me.choice!==null)return net.send({id:me.id,choice:me.choice,round:me.round,score:me.score})
   }
-  function publish(){save();draw();clearTimeout(dirty);dirty=setTimeout(send,120)}
+  function publish(){save();draw();if(!dirty)dirty=setTimeout(()=>{dirty=0;send()},120)}
   async function receive(o){
    if(!o||closed)return
    if(H){
@@ -237,15 +319,21 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
      m=s.members[player]={n:players().length+1,t:o.choice===-1?counts.indexOf(Math.min(...counts)):o.choice}
      publish()
     }
+    if(s.phase==='play'&&m.score==null&&o.round===s.round&&Number.isSafeInteger(o.stamp)){
+     if(o.stamp<=(previews.get(player)?.stamp??0))return
+     if(o.points===null||Number.isInteger(o.points)&&o.points>=0&&o.points<=100)
+      previews.set(player,{stamp:o.stamp,time:Date.now(),round:s.round,points:o.points})
+     return
+    }
     if(s.phase==='play'&&m.score==null&&o.round===s.round&&Number.isInteger(o.score)&&o.score>=0&&o.score<=100){
-     m.score=o.score;publish()
+     m.score=o.score;previews.delete(player);publish()
     }
    }else{
     if(!Number.isSafeInteger(o.seq)||o.seq<=seq)return
     seq=o.seq;seen=Date.now()
     const reset=s&&(o.round!==s.round||o.phase!=='play')
     s=o
-    if(reset&&playing)stop()
+    if((reset||mine()?.score!=null)&&playing)stop()
     if(mine()?.score!=null&&me.round===s.round){me.records[s.game]=Math.max(me.records[s.game]||0,mine().score);save()}
     draw()
    }
@@ -265,13 +353,13 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
    for(let id of ['lrStart','lrPlay','lrJoin','lrFinish'])if($('#'+id))$('#'+id).disabled=!ok||(id==='lrStart'&&(!players().length||!s.plan[s.round]))
   }
   function ranks(){
-   const rows=order(s),wait=s.phase==='wait'
+   const rows=order(s),wait=s.phase==='wait',live=s.phase==='play'
    const sent=players().filter(p=>p.score!=null).length
    const max=Math.max(1,...rows.map(x=>x.total))
    return '<div class="lrow"><h3>'+(wait?'참가 현황':s.phase==='end'?'최종 순위':'누적 순위')+'</h3><small>'+players().length+'명 참가</small></div>'+
     (wait?'':'<p class="lsub">'+s.round+'차전　'+sent+' / '+players().length+'명 제출'+(sent===players().length?' · 전원 완료':'')+'</p>')+
-    rows.map(r=>'<div class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+ring(r.i)+(wait?'':(r.rank?r.rank+'위　':'') )+esc(r.name)+'</b><span>'+(wait?'':r.n+' / ')+r.count+'명</span>'+(wait?'':'<strong>'+(r.count?r.total+'점':'미참가')+'</strong>')+'<u style="--c:'+colors[r.i]+';width:'+(wait?0:r.total/max*100)+'%"></u></div>').join('')+
-    '<small>'+methods[s.method][0]+' · '+(wait?'첫 경기 시작 전 모든 팀의 인원을 확인하세요.':'미제출은 0점입니다. 차전별 첫 결과만 인정해요.')+'</small>'
+    rows.map(r=>'<div data-place="'+r.rank+'" class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+ring(r.i)+(wait?'':(r.rank?r.rank+'위　':'') )+esc(r.name)+'</b><span>'+(wait?'':r.n+' / ')+r.count+'명</span>'+(wait?'':'<strong>'+(r.count?r.total+'점':'미참가')+'</strong>')+'<u style="--c:'+colors[r.i]+';width:'+(wait?0:r.total/max*100)+'%"></u></div>').join('')+
+    '<small>'+methods[s.method][0]+' · '+(wait?'첫 경기 시작 전 모든 팀의 인원을 확인하세요.':live?'제출된 점수 기준입니다.':'미제출은 0점입니다.')+'</small>'
   }
   function records(){
    if(!s.history.length)return ''
@@ -349,14 +437,8 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
    on('Start',()=>{
     if(!online||!players().length)return
     if(s.phase==='wait'&&tally(s).some(x=>!x.count)&&!confirm('빈 팀은 순위에서 제외됩니다. 첫 경기를 시작하면 신규 입장이 닫힙니다. 시작할까요?'))return
-    if(start(s)){sound('tap');publish();scrollTo(0,0)}
+    if(start(s)){previews.clear();sound('tap');publish();scrollTo(0,0)}
    })
-  }
-  function champion(){
-   const winners=order(s).filter(x=>x.rank===1)
-   const any=s.history.some(r=>r.sent.some(x=>x>0))
-   if(!any)return '<h2>제출된 기록이 없어요</h2><p>참가 기록이 없어 우승팀을 선정하지 않았습니다.</p>'
-   return '<div class="lrChamp"><div class="lrStars" aria-hidden="true">'+Array.from({length:32},(_,i)=>'<i style="left:'+((i*47)%100)+'%;background:'+colors[i%12]+';animation-delay:'+i*.036+'s"></i>').join('')+'</div><small>★　 TEAM ORBIT　 ★</small><h3>'+(winners.length>1?'공동 우승':'최종 우승')+'</h3><h1>'+winners.map(g=>esc(g.name)).join(' · ')+'</h1><b>'+winners[0].total+'점</b><p>'+s.history.length+'차전 완료　·　'+methods[s.method][0]+'</p></div>'
   }
   function student(g){
    if(!mine()){
@@ -379,38 +461,81 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
    status()
    if(!s)return
    const signature=[s.phase,s.round,!!mine(),me?.choice,mine()?.score,me?.score,s.event,s.method,s.plan.join(',')].join(':')
-   if(last===signature){$('#lrRanks').innerHTML=ranks();status();return}
+   if(last===signature){
+    if(track){if(players().every(m=>m.score!=null))track.update()}
+    else if(s.phase==='wait'||s.phase==='play')$('#lrRanks').innerHTML=ranks()
+    status();return
+   }
    last=signature
-   const g=game(s.game),waiting=s.phase==='wait',live=s.phase==='play',ended=s.phase==='end'
+   track?.stop();track=null
+   const g=game(s.game),waiting=s.phase==='wait',live=s.phase==='play',ended=s.phase==='end',done=s.phase==='done'
    const title=waiting?'참가자 모집 중':ended?'경기 종료':s.round+' / '+s.plan.length+'차전 · '+(live?'진행 중':'마감')
+   root.classList.toggle('r7Host',H&&live)
+   root.classList.toggle('r7Show',ended)
    $('#lrTop').innerHTML='<b>'+esc(s.title||events[s.event].name)+'</b><span>'+title+'　·　총 '+s.plan.length+'차전</span>'
-   $('#lrGrid').className='lrGrid'+(waiting&&H?' planning':'')
-   let body=''
-   if(ended)body=champion()+(H?btn('Download','결과표 저장 · CSV','lrMain')+btn('Again','새 대전 만들기'):'')
-   else if(H){
+   $('#lrGrid').className='lrGrid'+(waiting&&H?' planning':live&&H?' r7Racing':done||ended?' r7Post':'')
+   let body='',next='',after=''
+   if(ended||done){
+    body=results(s,g,colors,esc,mine()?.t)
+    if(ended){
+     if(H)after='<div class="r7Exports">'+btn('Download','결과표 저장 · CSV')+btn('Again','새 대전 만들기')+'</div>'
+    }else{
+     const nextGame=game(s.plan[s.round])
+     next='<div class="r7Next">'+art(nextGame.id)+'<div><small>다음 경기 · '+(s.round+1)+'차전</small><b>'+esc(nextGame.title)+'</b></div>'+
+      (H?btn('Start',(s.round+1)+'차전 시작　→','lrMain'):'<span>선생님의 시작 신호를 기다려 주세요.</span>')+'</div>'
+     if(H)after='<details class="r7Edit"><summary>남은 경기 편성 변경</summary><div class="lrow"><b>남은 경기</b>'+btn('Shuffle','남은 종목 무작위')+'</div>'+slots(s.round)+'</details>'
+     else if(mine())body+='<p>'+ring(mine().t)+esc(s.teams[mine().t])+' · '+mine().n+'번　'+(mine().score==null?'미제출':'내 점수 '+mine().score+'점')+'</p>'
+    }
+   }else if(H){
     if(waiting)body=planEditor()
-    else if(live)body='<small>ROUND　'+String(s.round).padStart(2,'0')+'</small><div class="lrMatch">'+art(g.id)+'<b>'+esc(g.title)+'</b></div><ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol><p>학생들이 각자 게임을 마치면 순위표에 점수가 올라옵니다. 제출 인원을 확인한 뒤 마감하세요.</p>'+btn('Finish',s.round===s.plan.length?'마지막 차전 마감 · 우승 발표':'이번 차전 마감','lrMain')+agenda()
-    else body='<small>다음 경기</small><h2>'+(s.round+1)+'차전 · '+esc(game(s.plan[s.round]).title)+'</h2>'+btn('Start',(s.round+1)+'차전 시작　→','lrMain')+'<div class="lrow"><b>남은 경기</b>'+btn('Shuffle','남은 종목 무작위')+'</div>'+slots(s.round)
+    else body='<details><summary>경기 방법</summary><ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol></details>'+btn('Finish',s.round===s.plan.length?'마지막 차전 마감 · 우승 발표':'이번 차전 마감 · 순위 공개','lrMain')
    }else body=student(g)
+   $('#lrNext').innerHTML=next
    $('#lrContent').innerHTML=body
-   $('#lrAside').innerHTML=(waiting&&H?hostQR():'')+'<div id="lrRanks">'+ranks()+'</div>'
-   $('#lrHistory').innerHTML=records()
+   $('#lrAside').innerHTML=(waiting&&H?hostQR():'')+'<div id="lrRanks">'+(H&&live?'':ranks())+'</div>'
+   $('#lrHistory').innerHTML=after+records()
+   if(H&&live){
+    track=race($('#lrRanks'),{s,g,colors,esc,previews})
+    music.arena(s.round,g.id)
+   }
+   if(done&&announced!==s.round){
+    announced=s.round
+    music.results(s.round)
+    scrollTo(0,0)
+   }
    if(H&&waiting)qrEvents()
    if(H&&!live&&!ended)planEvents()
    on('Finish',()=>{
-    if(players().some(m=>m.score==null)&&!confirm('미제출자는 0점으로 처리합니다. 이번 차전을 마감할까요?'))return
-    if(finish(s)){publish();scrollTo(0,0)}
+    if(players().some(m=>m.score==null)&&!confirm('아직 제출하지 않은 학생의 진행 점수는 0점으로 처리됩니다. 이번 차전을 마감할까요?'))return
+    if(finish(s)){previews.clear();publish();scrollTo(0,0)}
    })
-   on('Join',()=>{me.choice=+$('#lrTeam').value;save();send();draw()})
+   on('Join',()=>{me.choice=+$('#lrTeam').value;sound();save();send();draw()})
    if($('#lrPlay')){
     refresh()
     on('Play',()=>{
      const round=s.round
      playing=true;root.hidden=true;sound()
-     play(g,{team:s.teams[mine().t],teams:s.teams,records:me.records,finish(score){
-      if(!playing||s.round!==round||s.phase!=='play')return
-      me.round=round;me.score=score;save();send();queueMicrotask(()=>{if(playing)stop()})
-     }},()=>{playing=false;$('#lobby').hidden=true;root.hidden=false;last='';draw();scrollTo(0,0)})
+     let points=0,previous=-1,heartbeat=0
+     const pulse=()=>{
+      if(closed||!playing||s.round!==round||s.phase!=='play')return
+      if(points!==previous||Date.now()-heartbeat>=4000){
+       transmit(round,points)
+       previous=points;heartbeat=Date.now()
+      }
+     }
+     clearInterval(meter);pulse();meter=setInterval(pulse,1000)
+     play(g,{team:s.teams[mine().t],teams:s.teams,records:me.records,
+      progress(value){if(Number.isFinite(value))points=Math.round(Math.max(0,Math.min(100,value)))},
+      finish(score){
+       if(!playing||s.round!==round||s.phase!=='play')return
+       clearInterval(meter)
+       me.round=round;me.score=score;save();send();queueMicrotask(()=>{if(playing)stop()})
+      }
+     },()=>{
+      clearInterval(meter)
+      if(!closed&&s.phase==='play'&&round===s.round&&me.round!==round)transmit(round,null)
+      playing=false;$('#lobby').hidden=true;root.hidden=false;last='';draw();scrollTo(0,0)
+     })
     })
    }
    on('Download',()=>{
@@ -420,10 +545,13 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
    })
    on('Again',()=>{hide();$('#liveLaunch').click()})
-   if(ended&&!celebrated){celebrated=true;sound('win');scrollTo(0,0)}
+   if(ended&&!celebrated){
+    celebrated=true;scrollTo(0,0)
+    stopCeremony=championship($('#lrStage'),{s,esc,music,host:H})
+   }
    status()
   }
-  show('<div id="lrNet" role="status">연결 중…</div><div id="lrTop"></div><div id="lrGrid" class="lrGrid"><article id="lrContent"><h2>교사 연결 중</h2><p>방이 열려 있는지 확인하세요. 연결을 자동으로 재시도합니다.</p></article><article id="lrAside"><div id="lrRanks"></div></article></div><div id="lrHistory"></div>')
+  show('<div id="lrNet" role="status">연결 중…</div><div id="lrTop"></div><div id="lrStage"></div><div id="lrNext"></div><div id="lrGrid" class="lrGrid"><article id="lrContent"><h2>교사 연결 중</h2><p>방이 열려 있는지 확인하세요. 연결을 자동으로 재시도합니다.</p></article><article id="lrAside"><div id="lrRanks"></div></article></div><div id="lrHistory"></div>')
   on('Exit',async()=>{
    if(!H&&me.choice!=null&&s?.phase!=='end'&&!confirm('대전에서 나갈까요? 같은 브라우저에서 초대 링크를 다시 열면 재접속할 수 있어요.'))return
    if(H&&s.phase!=='end'){
@@ -435,17 +563,18 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   })
   const resume=()=>{if(!document.hidden){send();status()}}
   document.addEventListener('visibilitychange',resume)
-  clean=()=>{closed=true;clearInterval(tick);clearTimeout(dirty);document.removeEventListener('visibilitychange',resume);net?.close();stop()}
+  clean=()=>{closed=true;track?.stop();stopCeremony();music.stop();clearInterval(meter);clearInterval(tick);clearTimeout(dirty);document.removeEventListener('visibilitychange',resume);net?.close();stop()}
   net=connect(key,priv,verify,topic,H,receive,n=>{online=n;status();if(n)send()})
   draw()
   tick=setInterval(()=>{status();if(H||!mine()||age()>12000||(s.phase==='play'&&me.round===s.round&&mine()?.score==null))send()},H?3800:3200)
  }
- window.addEventListener('hashchange',()=>{if(/^#(teacher|student|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
+ window.addEventListener('hashchange',()=>{if(/^#(teacher|student|preview|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
  const join=location.hash.match(invitePattern)
  const host=location.hash.match(/^#host=([\w-]{12})$/)
  if(join)enterRoom(join)
  else if(host&&read(host[1]))run(read(host[1]),host[1]).catch(error)
  else if(location.hash==='#teacher')home()
  else if(location.hash==='#student')guest()
+ else if(location.hash==='#preview')rehearsal()
  else if(/^#(join|host)=/.test(location.hash))error()
 }

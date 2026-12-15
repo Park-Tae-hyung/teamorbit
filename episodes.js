@@ -1,5 +1,5 @@
 import {icon} from './assets/icons.js'
-import {miniList} from './games/party.js'
+import {miniList} from './games/party.js?v=7'
 export const editions=[
  [39,'AI 데블스 팀플','두뇌 서바이벌','하트를 지키고 칩을 모아 마지막 암호를 푸세요.','5개 매치','#cc9cff',[39,201,202,203,204]],
  [38,'팀만나면','미니게임 파티','팀의 성공 횟수를 예측하고, 돌아가며 기록에 도전하세요.','21개 종목','#ffb474',[221,222]],
@@ -57,7 +57,7 @@ const times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const btn=(k,s,cl='',off=false)=>'<button class="'+cl+'" data-mv="'+k+'" '+(off?'disabled':'')+'>'+s+'</button>'
 const group=s=>'<div class="epGroup">'+s+'</div>'
 const mark=(s,v)=>'<div class="epMeter"><small>'+s+'</small><b>'+v+'</b></div>'
-function mount({root,game,signal,sound,finish,team,records}){
+function mount({root,game,signal,sound,finish,progress,team,records}){
  const {id}=game
  const stage=document.createElement('section')
  stage.className='epStage'
@@ -81,6 +81,7 @@ function mount({root,game,signal,sound,finish,team,records}){
     group(times(Math.min(5,mine)+1,i=>btn(i,i)))+'<p>지금까지 우리 '+points+'점 · 봇 '+ai+'점</p>'+history.map(([a,b,v])=>'<small class="epRec">'+v+'점 보석　우리 '+a+'칩 · 봇 '+b+'칩　'+(a>b?'획득':a===b?'무승부':'실패')+'</small>').join(''),k=>{
      const n=+k;mine-=n;theirs-=bid;history.push([n,bid,v])
      const won=n>bid?v:n===bid?v/2:0;points+=won;ai+=v-won;round++
+     progress?.(points)
      draw(round+' / 5',won===v?'보석 획득!':won?'보석을 나눴어요':'봇이 가져갔어요','우리 '+n+'칩 · 봇 '+bid+'칩　|　이번 점수 +'+won,group(mark('우리',points+'점')+mark('봇',ai+'점'))+btn('ok',round===5?'결과 보기':'다음 입찰','epMain'),()=>round===5?end(points,'우리 '+points+'점 · 봇 '+ai+'점'):auction())
     })
   }return auction()
@@ -96,6 +97,7 @@ function mount({root,game,signal,sound,finish,team,records}){
       notice='우리 '+k+'개 · 봇 '+bot+'개'
       if(left)return gameTurn()
       if(!bot)wins++
+      progress?.(Math.round(wins*100/3))
       round++
       draw(round+' / 3',bot?'봇이 마지막 돌을 가져갔어요':'문이 열렸어요!',notice,group(mark('탈출 성공',wins+'회'))+btn('ok',round===3?'결과 보기':'다음 방','epMain'),()=>round===3?end(wins*100/3,'세 방 중 '+wins+'곳에서 탈출했어요.'):fresh())
    })
@@ -106,6 +108,7 @@ function mount({root,game,signal,sound,finish,team,records}){
   function reset(){a=[1+rand(3),rand(4),rand(4)];used=0;let prev=0;opt=0;for(const n of a){prev=(8-n-prev)%4;opt+=prev}render()}
   function render(){
    const solved=a.every(v=>!v)
+   if(solved)progress?.(Math.max(0,Math.round(100*(round+1)/3)-loss-(used-opt)))
    draw((round+1)+' / 3',solved?'잠금 해제!':'모든 바늘을 위로 맞추세요','선택한 원판과 바로 오른쪽 원판이 함께 돌아요.',group(a.map((v,i)=>'<div class="epDial '+(!v?'set':'')+'"><i style="transform:rotate('+v*90+'deg)">↑</i></div>').join(''))+
    (solved?btn('ok',round===2?'열쇠 받기':'다음 자물쇠','epMain'):group(times(3,i=>btn(i,(i+1)+'번 ↻'))))+'<p>'+used+'회 회전 · 최소 '+opt+'회</p>',k=>{
     if(k==='ok'){loss+=used-opt;if(++round===3)return end(100-loss,'자물쇠 3개 해제 · 추가 회전 '+loss+'회');return reset()}
@@ -136,12 +139,14 @@ function mount({root,game,signal,sound,finish,team,records}){
     if(k!=='submit'){input.push(digits[+k]);return render()}
     const good=input.every((n,i)=>n===secret[i])
     if(good){
-      if((memory||radio)&&++round<3){sound('hit');return prepare()}
+      if((memory||radio)&&++round<3){progress?.(Math.round(Math.max(10,100-mistakes*5)*round/3));sound('hit');return prepare()}
       const score=Math.max(10,100-mistakes*(id===204?10:5)-(vault?missing*10:0))
+      progress?.(score)
       const text=memory?'세 신호를 복원했어요.':radio?'출발 암호를 모두 해독했어요.':vault?'숨겨진 별의 보물을 찾았어요!':'왕관의 암호 '+secret.join('')+' · '+(mistakes+1)+'회 만에 성공'
       return draw('성공',vault?'황금 상자가 열렸어요!':memory?'부활 성공!':radio?'탐험 허가 완료':'왕관 획득!',text,'<img class="epReward" alt="" src="'+game.art+'">'+btn('end','결과 보기','epMain'),()=>end(score,text))
     }
     mistakes++;sound('lose')
+    if(memory||radio)progress?.(Math.round(Math.max(10,100-mistakes*5)*round/3))
     if(id===204){
       const exact=input.filter((n,i)=>n===secret[i]).length
       history.push(input.join('  ')+'　 ·　 정확 '+exact+'　이동 '+(input.filter(n=>secret.includes(n)).length-exact))
