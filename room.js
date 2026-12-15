@@ -63,7 +63,7 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
  const game=id=>duels.find(d=>d.id===+id)||byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=5'
+ const base=location.origin+location.pathname+'?v=6'
  const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const art=id=>'<img src="'+game(id).art+'" alt="">'
  const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
@@ -83,10 +83,10 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   if(!window.Paho||!window.qrcode||!crypto.subtle)return error()
   const preset=read('draft')||{title:'',teams:[...teams()]}
   let names=preset.teams.slice();if(names.length<2)names.push('레드 팀')
-  show('<div class="lrIntro"><div class="lrHero"><small>TEACHER　 /　 01</small><h1>QR 팀 대전</h1><p>방을 만들면 참가용 QR이 나와요.<br>학생들이 입장하는 동안 경기 순서를 정하세요.</p></div>'+
+  show('<div class="lrIntro"><div class="lrHero"><small>TEACHER</small><h1>교사 방 만들기</h1><p>방을 만들면 참가용 QR이 나와요.<br>학생들이 입장하는 동안 경기 순서를 정하세요.</p></div>'+
    '<form id="lrForm"><label>행사 이름<input id="lrTitle" value="'+esc(preset.title)+'" maxlength="32" placeholder="예) 천안여고 AI 박람회"></label>'+
    '<div class="lrow"><b>참가 팀</b><select id="lrCount" aria-label="팀 수">'+Array.from({length:11},(_,i)=>'<option value="'+(i+2)+'">'+(i+2)+'팀</option>').join('')+'</select>'+btn('Class','반 이름')+btn('Group','모둠 이름')+'</div><div id="lrNames"></div>'+
-   '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">교사 방 만들기　→</button><small>'+notice+'</small></form></div>')
+   '<small>팀 이름을 직접 수정할 수 있어요. 학생들은 선생님의 QR을 스캔해 주세요.</small><p id="lrError" role="alert"></p><button id="lrCreate" class="lrMain">방 만들고 QR 띄우기　→</button><small>'+notice+'</small></form></div>')
   const count=$('#lrCount')
   count.value=names.length
   function renderNames(){
@@ -110,6 +110,98 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   }
  }
  $('#liveLaunch').onclick=()=>{history.replaceState(null,'',base+'#teacher');home()}
+ const invitePattern=/^#join=([\w-]{43})\.([\w-]{87})\.(-1|[0-9]|1[01])$/
+ function enterRoom(match){
+  run({secret:match[1],pub:match[2]},null,+match[3]).catch(error)
+ }
+ function guest(){
+  show('<section class="lrIntro lrGuest"><div class="lrHero"><small>STUDENT</small><h1>학생 방 입장</h1>'+
+    '<p>선생님 화면의 QR을 스캔하세요.<br>초대 링크를 받았다면 바로 열어도 돼요.</p></div>'+
+    '<div class="lrGuestBody"><div id="lrLens" hidden><video playsinline muted autoplay aria-label="QR 카메라"></video></div>'+
+    '<div class="lrSources">'+btn('Scan','QR 스캔','lrMain')+btn('Photo','QR 사진 선택')+'</div>'+
+    '<input hidden type="file" id="lrFile" accept="image/*" aria-label="QR 사진">'+
+    '<div role="status" aria-live="polite" id="lrScanNote">QR 사진은 이 기기에서만 읽어요.</div>'+
+    '<form id="lrByLink"><label for="lrInviteLink">초대 링크로 입장</label>'+
+    '<div><input type="text" id="lrInviteLink" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="초대 링크를 붙여넣으세요">'+
+    '<button type="submit">입장</button></div><div role="alert" id="lrLinkError"></div></form></div></section>')
+  const scan=$('#lrScan'),file=$('#lrFile'),lens=$('#lrLens'),note=$('#lrScanNote'),link=$('#lrInviteLink'),warning=$('#lrLinkError')
+  const icons=$('#joinLaunch').querySelector('svg').outerHTML
+  const picture='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'
+  scan.insertAdjacentHTML('afterbegin',icons)
+  $('#lrPhoto').insertAdjacentHTML('afterbegin',picture)
+  let stopScan=null,request=0
+  const reset=()=>{
+   ++request
+   stopScan?.();stopScan=null;lens.hidden=true
+   scan.innerHTML=icons+'QR 스캔'
+   scan.setAttribute('aria-pressed','false')
+  }
+  const status=(message,bad=false)=>{note.textContent=message;note.classList.toggle('bad',bad)}
+  function accept(text,fromLink=false){
+   reset()
+   let match
+   try{
+    const url=new URL(text.trim())
+    const normalize=path=>path.replace(/\/(?:index\.html)?$/,'')
+    if(url.origin===location.origin&&!url.username&&!url.password&&normalize(url.pathname)===normalize(location.pathname))
+     match=url.hash.match(invitePattern)
+   }catch{}
+   if(!match){
+    if(fromLink){
+     status('QR 사진은 이 기기에서만 읽어요.')
+     warning.textContent='선생님이 복사한 팀오빗 초대 링크 전체를 붙여넣으세요.'
+     link.focus()
+    }else status(text?'팀오빗 입장용 QR이 아니에요. 선생님의 QR을 다시 스캔하세요.':'사진에서 QR을 찾지 못했어요. QR 전체가 보이는 사진을 선택하세요.',true)
+    return
+   }
+   clean();clean=()=>{}
+   history.replaceState(null,'',base+match[0])
+   show('<h2>대전 방에 연결 중…</h2>')
+   $('#lrExit').disabled=true
+   enterRoom(match)
+  }
+  function cancel(){
+   reset();status('카메라를 멈췄어요. 다시 스캔할 수 있어요.')
+  }
+  clean=()=>{reset();window.removeEventListener('pagehide',cancel)}
+  window.addEventListener('pagehide',cancel)
+  on('Scan',async()=>{
+   if(!lens.hidden)return cancel()
+   reset();warning.textContent=''
+   const token=request
+   status('카메라 준비 중…')
+   lens.hidden=false;scan.textContent='스캔 중지';scan.setAttribute('aria-pressed','true')
+   try{
+    const {startScanner}=await import('./scan6.js?v=6')
+    if(token!==request)return
+    stopScan=startScanner(lens.querySelector('video'),text=>{if(token===request)accept(text)},(message,bad)=>{
+     if(token!==request)return
+     if(bad)reset()
+     status(message,bad)
+    })
+   }catch{if(token===request){reset();status('카메라를 준비하지 못했어요. 초대 링크로 입장해 주세요.',true)}}
+  })
+  on('Photo',()=>{
+   reset();warning.textContent='';status('QR 사진은 이 기기에서만 읽어요.')
+   file.value='';file.click()
+  })
+  file.onchange=async()=>{
+   const image=file.files[0]
+   if(!image)return
+   reset()
+   const token=request
+   status('사진에서 QR을 찾고 있어요…')
+   try{
+    const {decodeFile}=await import('./scan6.js?v=6')
+    if(token!==request)return
+    const text=await decodeFile(image)
+    if(token===request)accept(text)
+   }catch{if(token===request)status('사진을 읽지 못했어요. 초대 링크로 입장해 주세요.',true)}
+  }
+  link.oninput=()=>{warning.textContent=''}
+  $('#lrByLink').onsubmit=e=>{e.preventDefault();accept(link.value,true)}
+ }
+ $('#joinLaunch').onclick=()=>{history.replaceState(null,'',base+'#student');guest()}
  async function run(config,tag,preferred=-1){
   const {secret,pub}=config,H=!!config.priv
   if(!window.Paho||!window.qrcode)throw Error()
@@ -189,7 +281,7 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
    return '<div class="lAgenda">'+s.plan.map((id,i)=>'<span class="'+(i<s.history.length?'past':i===(s.phase==='play'?s.round-1:s.round)?'up':'')+'">'+(i+1)+' · '+esc(game(id).title)+'</span>').join('')+'</div>'
   }
   function hostQR(){
-   return '<div class="lrInvite"><select id="lrTeam" aria-label="초대 팀"><option value="-1">공통 QR · 직접 선택 / 자동 배정</option>'+s.teams.map((t,i)=>'<option value="'+i+'">'+esc(t)+' 전용 QR</option>').join('')+'</select><button id="lrQR" aria-label="QR 확대"></button>'+btn('Copy','초대 링크 복사')+'<small>QR을 눌러 확대하세요. 첫 경기부터 신규 입장이 닫힙니다. 교사 화면을 계속 켜 두세요.</small></div>'
+   return '<div class="lrInvite"><h3>학생 입장 QR</h3><select id="lrTeam" aria-label="초대 팀"><option value="-1">공통 QR · 직접 선택 / 자동 배정</option>'+s.teams.map((t,i)=>'<option value="'+i+'">'+esc(t)+' 전용 QR</option>').join('')+'</select><button id="lrQR" aria-label="QR 확대"></button>'+btn('Copy','초대 링크 복사')+'<small>QR을 눌러 확대하세요. 첫 경기부터 신규 입장이 닫힙니다. 교사 화면을 계속 켜 두세요.</small></div>'
   }
   function qrEvents(){
    $('#lrTeam').value=qrTeam;qr()
@@ -348,11 +440,12 @@ export function rooms({$,esc,byId,games,editions,teams,play,stop,phoneInfo,refre
   draw()
   tick=setInterval(()=>{status();if(H||!mine()||age()>12000||(s.phase==='play'&&me.round===s.round&&mine()?.score==null))send()},H?3800:3200)
  }
- window.addEventListener('hashchange',()=>{if(/^#(teacher|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
- const join=location.hash.match(/^#join=([\w-]{43})\.([\w-]{87})\.(-1|[0-9]|1[01])$/)
+ window.addEventListener('hashchange',()=>{if(/^#(teacher|student|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
+ const join=location.hash.match(invitePattern)
  const host=location.hash.match(/^#host=([\w-]{12})$/)
- if(join)run({secret:join[1],pub:join[2]},null,+join[3]).catch(error)
+ if(join)enterRoom(join)
  else if(host&&read(host[1]))run(read(host[1]),host[1]).catch(error)
  else if(location.hash==='#teacher')home()
+ else if(location.hash==='#student')guest()
  else if(/^#(join|host)=/.test(location.hash))error()
 }

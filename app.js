@@ -366,7 +366,7 @@ window.addEventListener('hashchange',deepLink)
 deepLink()
 
 let livePlaying=false,liveReturn=()=>{}
-import {rooms} from './room.js?v=5'
+import {rooms} from './room.js?v=6'
 rooms({$,esc,byId,games,editions,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
  play(g,opts,back){
   course=null;runningEpisode=false;liveReturn=back;livePlaying=true
