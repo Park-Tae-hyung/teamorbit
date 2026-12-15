@@ -169,13 +169,15 @@ function party({show,stop,timer,finish,ctx,$,stage,top}){
  }
  function result(ok,message=''){
   stop();if(ok)hits++
+  const tier=hits<(total===5?3:10)?0:hits<(total===5?5:17)?1:2
+  const score=direct?hits*100:Math.round(hits*90/total+(n+1===total&&guess===tier?10:0))
+  if(!solo)ctx.progress?.(score)
   ctx.sound(ok?'win':'lose')
   show(badge(),points(),next(ok?'성공':'아쉬워요',message||(ok?'깔끔하게 해결했어요!':'이번 경기는 아쉽게 놓쳤어요.'))+go(solo?'종목 선택으로':n+1===total?'결과 보기':'다음 종목'),()=>{
    if(++n<total){intro();return}
-   if(direct)return finish(hits*100,catalog[deck[0]][0]+(hits?" 성공!":" · 다시 도전해 보세요."))
+   if(direct)return finish(score,catalog[deck[0]][0]+(hits?" 성공!":" · 다시 도전해 보세요."))
    if(solo){solo=false;n=0;hits=0;total=series;select();$('.pt-catalog').open=true;return}
-   const tier=hits<(total===5?3:10)?0:hits<(total===5?5:17)?1:2
-   finish(hits*90/total+(guess===tier?10:0),total+'경기 중 '+hits+'회 성공 · '+(poll.some(Boolean)?'관객 '+poll[tier]+'명 적중 · ':'')+(guess===tier?'예측 적중 +10점':'예측 '+scores()[guess]))
+   finish(score,total+'경기 중 '+hits+'회 성공 · '+(poll.some(Boolean)?'관객 '+poll[tier]+'명 적중 · ':'')+(guess===tier?'예측 적중 +10점':'예측 '+scores()[guess]))
   })
  }
  function play(){
@@ -305,7 +307,7 @@ function circuit({show,timer,finish,ctx,$,stage,top}){
    b.setAttribute('aria-label',(Math.floor(i/side)+1)+'행 '+(i%side+1)+'열 '+['위','오른쪽','아래','왼쪽'].filter((_,j)=>tiles[i]&(1<<j)).join(' ')+' 연결')
   })
   if(complete){
-   round++;ctx.sound('win')
+   round++;ctx.progress?.(Math.round(round*100/3));ctx.sound('win')
    if(round===3)return finish(100,'관찰 · 소통 · 협력 완성 · '+moves+'회 회전 · 보너스 '+bonus+'초')
    show('연결 성공',remain.toFixed(1)+'초 남음',next('단어 획득 · '+tokens[round-1],'다음 선수에게 넘겨 주세요.')+row(btn('extra',(round===1?'판 뒤집기':'공 릴레이')+' · +4초'),go('다음 회로')),k=>k==='extra'?extra():board())
   }
@@ -318,7 +320,7 @@ function pairs({show,finish,ctx}){
  ['축제에서 가장 먼저 갈 곳은?','먹거리 부스','체험 부스'],['같이 떠난 여행, 어느 쪽이 좋아요?','바다 산책','숲속 캠핑'],['오늘의 야식은?','바삭한 치킨','매콤한 떡볶이'],['오늘만 쓸 수 있는 능력은?','순간 이동','시간 멈추기'],['새 친구를 만났을 때 나는?','먼저 인사해요','눈을 맞추고 웃어요'],['제일 좋아하는 피자 한 조각은?','치즈가 가득','토핑이 가득'],['시험이 끝난 날에는?','신나게 놀기','집에서 쉬기'],['좋은 소식을 알게 되면?','바로 전화하기','메시지 보내기'],['행복한 하루의 시작은?','아침 운동','달콤한 늦잠'],['공연 무대에 선다면?','마이크 잡기','댄스 브레이크'],['우리 팀 이름을 고른다면?','지구수비대','우주탐험대'],['나를 닮은 동물은?','고양이','강아지'],['내일의 날씨를 고른다면?','포근한 눈','쨍쨍한 햇살']
  ]).slice(0,5)
  let answers=[[],[]],player=0
- function teamBattle(done){
+ function teamBattle(base,done){
   const hands=['가위','바위','보']
   let i=0,result=0,order=mix([0,1,2])
   function ask(){
@@ -326,6 +328,7 @@ function pairs({show,finish,ctx}){
    show('짝꿍 보너스 · '+(i+1)+' / 3',result+'회 성공',stamp('친구와 동시에 손을 내세요')+title('상대는 '+hands[opp]+'!',goal+'에 맞는 손을 둘 다 냈다면 그 손을 누르세요.')+choices(hands,3)+btn('fail','서로 다른 손을 냈어요','pt-link'),k=>{
     const answer=(opp+target)%3
     if(+k===answer)result++
+    ctx.progress?.(Math.min(100,base+result*5))
     ctx.sound(+k===answer?'win':'lose')
     show('짝꿍 보너스',result+'회 성공',next(goal+' 미션','정답은 '+hands[answer]+'!')+go(i===2?'결과 보기':'다음 손동작'),()=>++i===3?done(result):ask())
    })
@@ -343,9 +346,10 @@ function pairs({show,finish,ctx}){
     let a=answers[0][j],b=answers[1][j];if(a===b)hits++
     return '<div class="pt-compare '+(a===b?'pt-match':'')+'"><b>'+q+'</b><span>'+opts[a]+'</span><span>'+opts[b]+'</span></div>'
    }).join('')
+   ctx.progress?.(hits*20)
    show('취향 공개',hits+'개 일치',title('우리의 공통점은 '+hits+'개!','왼쪽은 첫 번째 친구, 오른쪽은 두 번째 친구의 답이에요.')+'<div class="pt-reveals">'+reveal+'</div>'+row(btn('extra','가위바위보 보너스'),go('결과 보기'))+'<p>두 사람이 같은 손을 내고 규칙에 맞히면 한 판에 5점씩 추가돼요.</p>',k=>{
     const report=b=>finish(hits*20+b*5,'다섯 가지 취향 중 '+hits+'개 일치'+(b?' · 보너스 '+(b*5)+'점':''))
-    if(k==='extra')teamBattle(report);else report(0)
+    if(k==='extra')teamBattle(hits*20,report);else report(0)
    })
   })
  }
@@ -398,7 +402,7 @@ function roulette({show,timer,finish,ctx,$}){
   })
  }
  function resolve(won){
-  if(won)wins++;ctx.sound(won?'win':'lose')
+  if(won)wins++;ctx.progress?.(wins*20);ctx.sound(won?'win':'lose')
   show(badge(),points(),next(won?'성공':'패스',mixed&&n%2===0?missions[order[n]][0]:'정답은 ‘'+nouns[n]+'’')+go(n===4?'결과 보기':'설명자 교대'),()=>{if(++n<5)spin();else finish(wins*20,'다섯 가지 활동 중 '+wins+'회 성공')})
  }
  spin()
@@ -426,6 +430,7 @@ function drama({show,timer,finish,ctx,$}){
    show(badge(),current(),title('관객의 선택','실제로 들은 단어와 완성된 결말을 모두 체크하세요.')+choices(checks,2,'pt-check')+go('0개 확인'),k=>{
     if(k==='go'){
      score+=marked.size
+     ctx.progress?.(Math.round(score*100/12))
      if(++i===3)return finish(score*100/12,'세 번의 무대 · 12개 항목 중 '+score+'개 성공')
      return round()
     }
@@ -448,6 +453,7 @@ function fingers({show,ctx,$,timer,top,finish}){
   if(!right&&!miss){$('h2').textContent='다음 패드도 확인하세요.';$('p').textContent='한 번 맞히면 +2점, 잘못 누르면 −1점';timer(18,null,end)}
   if(+k===seq[0]){right++;streak++;longest=Math.max(longest,streak);ctx.sound('hit');seq.shift();seq.push(rand(2))}
   else{miss++;streak=0;ctx.sound('lose')}
+  ctx.progress?.(score())
   if(score()>=100)return end()
   paint()
  },{d:0,k:1})
@@ -489,6 +495,7 @@ function flight({show,ctx,$,timer,top,finish}){
      if(hazards.includes(lane)){lives--;ctx.sound('lose');stageHint('운석 충돌 · 보호막 −1')}
      else if(lane===prize){score+=4;gems++;ctx.sound('win');stageHint('수정 획득 · +4점')}
      else{score+=2;ctx.sound('tap');stageHint('안전 통과 · +2점')}
+     ctx.progress?.(score)
      $('.pt-planet b').textContent=score
      wave++
      if(!lives||wave>=24)return end()
@@ -600,6 +607,7 @@ function dj({show,note,timer,range,top,ctx,$,stage,finish}){
       if(k==='hear')return listen()
       const ok=+k===correctIndex
       if(ok)hits++
+      ctx.progress?.(hits*15)
       ctx.sound(ok?'win':'lose')
       show(head,hits*15+'점',stamp(ok?'정답 · 15점':'정답 확인')+title(answers[correctIndex],hint)+display()+go(index===3?'라이브 무대 준비':'다음 문제'),()=>{
        if(++index===4)return setup()
@@ -625,6 +633,7 @@ function dj({show,note,timer,range,top,ctx,$,stage,finish}){
     if(last!==step){
      last=step
      score=Math.min(40,score+2)
+     ctx.progress?.(points())
      $('.pt-pulses').children[step%8].classList.add('pt-played')
      top.lastElementChild.textContent=points()+'점'
      $('p').textContent='공연 '+score+' / 40점 · '+(score===40?'자유롭게 연주하세요!':'다음 박자를 기다려요.')
@@ -663,6 +672,7 @@ function dj({show,note,timer,range,top,ctx,$,stage,finish}){
    node.className=correctPad?'pt-ok':'pt-no';node.textContent=tapKeys[k].toUpperCase()
    response.push(+k)
    if(correctPad)correct++
+   ctx.progress?.(correct*4)
    top.innerHTML=deckTop()
    if(response.length===seq.length){
     let hits=response.filter((p,i)=>p===seq[i]).length
@@ -696,7 +706,7 @@ function dj({show,note,timer,range,top,ctx,$,stage,finish}){
  phrase()
 }
 
-function dance({show,timer,stage,$,top,finish,note,range}){
+function dance({ctx,show,timer,stage,$,top,finish,note,range}){
  const beat=565,lead=beat*4,total=32
  let t=0,grade=0,streak=0,high=0,exact=0,beatIndex=-5
  const pattern=arr(total).map(i=>({lane:(i%4===3?rand(4):[0,2,1,3,2,0,3,1][i%8]),at:lead+i*beat,hit:false}))
@@ -734,7 +744,7 @@ function dance({show,timer,stage,$,top,finish,note,range}){
     if(now<0||now>=32||last===now)return
     last=now
     const ok=+k===steps[now%8]
-    if(ok){correct++;stats[Math.floor(now/8)]++}
+    if(ok){correct++;stats[Math.floor(now/8)]++;ctx.progress?.(Math.round(correct*100/32))}
     $('.pt-phrase').children[now%8].classList.add(ok?'pt-cleared':'pt-missed')
     $('p').textContent=(ok?'성공! ':'다음 박자에 다시! ')+'다음 동작 · '+(now===31?'마무리':labels[steps[(now+1)%8]])
     top.lastElementChild.textContent=Math.round(correct*100/32)+'점'
@@ -790,6 +800,7 @@ function dance({show,timer,stage,$,top,finish,note,range}){
    streak++;high=Math.max(high,streak)
    const perfect=Math.abs(t-hit.at)<=112
    grade+=perfect?1:.6;if(perfect)exact++
+   ctx.progress?.(Math.round(grade*100/total))
    note([261.63,329.63,392,493.88][+k],.19,'triangle',.12)
    feedback(perfect?'PERFECT':'GOOD',+k)
   }

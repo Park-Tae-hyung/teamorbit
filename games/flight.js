@@ -271,7 +271,7 @@ function scene2d(canvas){
   },dispose(){}
  }
 }
-export function mount({root,finish,sound,signal,sensors}){
+export function mount({root,finish,progress,sound,signal,sensors}){
  const reverse=Math.random()<.5
  const phases=[[reverse ? .72 : .28,.38,6,'외곽 궤도'],[reverse ? .27 : .73,.65,3,'접근 통로'],[.5,.45,1,'도킹 포트']]
  root.innerHTML=`<section class="fl-bridge">
@@ -325,6 +325,7 @@ export function mount({root,finish,sound,signal,sensors}){
  level.addEventListener('click',switchLevel,opts)
  let index=0,speed=4,x=.5,y=.73,dx=x,dy=y,w=1,h=1,r=1
  let elapsed=0,total=0,penalty=0,t=0,move=0,transit=false,ready=false,drag=null,previous=performance.now()
+ const gateScore=passed=>Math.min(100,Math.round(100*passed/phases.length-penalty+stars*5))
  const lowMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
  const blocked=()=>disposed||finished||signal.aborted||!!document.querySelector('dialog[open]')||document.hidden
  function fallback(){
@@ -393,6 +394,7 @@ export function mount({root,finish,sound,signal,sensors}){
   transit=true;move=0;dx=u;dy=v;drag=null;keys.clear()
   if(advanced)precisionPass++
   penalty+=Math.min(25,Math.max(0,elapsed-10));total+=elapsed
+  progress?.(gateScore(index+1))
   sound('win');sync()
  }
  function setPoint(e){
@@ -435,7 +437,7 @@ export function mount({root,finish,sound,signal,sensors}){
    if(move>=1){
     if(index===2){
      finished=true;cleanup()
-     finish(Math.min(100,Math.round(100-penalty+stars*5)),'도킹 성공 · '+total.toFixed(1)+'초 · 별 '+stars+'개'+(precisionPass?' · 정밀 통과 '+precisionPass+'회':''))
+     finish(gateScore(phases.length),'도킹 성공 · '+total.toFixed(1)+'초 · 별 '+stars+'개'+(precisionPass?' · 정밀 통과 '+precisionPass+'회':''))
      return
     }
     index++;transit=false;elapsed=0;move=0;heading()
@@ -459,7 +461,7 @@ export function mount({root,finish,sound,signal,sensors}){
   x+=(dx-x)*smooth;y+=(dy-y)*smooth
   const [u,v]=phases[index],px=x*w,py=y*h
   if(!picked&&!transit&&Math.hypot(px-bonuses[index][0]*w,py-bonuses[index][1]*h)<Math.max(19,r*.39)){
-   picked=true;stars++;pickup.classList.add('fl-caught');starTotal.textContent='★ '+stars+' / 3';sound('hit')
+   picked=true;stars++;progress?.(gateScore(index));pickup.classList.add('fl-caught');starTotal.textContent='★ '+stars+' / 3';sound('hit')
   }
   if(!lowMotion)bg.style.transform='scale(1.045) translate('+((.5-x)*2.9)+'%,'+((.5-y)*2.9)+'%)'
   const state={w,h,x:px,y:py,tx:u*w,ty:v*h,r,t:lowMotion?0:t,move:move**2,bank:clamp((dx-x)*w/r,-1,1),pitch:clamp((dy-y)*h/r,-1,1),locked:ready||transit,speed}

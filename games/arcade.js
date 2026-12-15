@@ -2,7 +2,7 @@ import * as T from '../assets/three.js'
 export const games=[{id:113,title:'오빗 러시',cat:'3D 게임',icon:'CarFront',mins:1,desc:'우주 트랙에서 장애물을 피해 푸른 부스터를 모으세요.',rules:['키보드 좌우 방향키나 화면 양쪽 버튼으로 한 차선씩 움직여요.','파란 링을 통과하면 5점과 순간 가속을 얻어요. 붉은 장벽에 부딪히면 실드가 한 칸 줄어요.','세 개의 실드로 16개 구간에 도전해요. 완주하면 20점을 더 받아요.','팀 릴레이를 고르면 5·11구간 뒤 기호를 관찰한 뒤 다음 주자에게 기기를 넘겨요.']}]
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 const pattern=[0,1,0,-1,0,1,1,0,-1,-1,0,1,0,-1,0,1]
-export function mount({root,signal,finish,sound,muted,sensors}){
+export function mount({root,signal,finish,progress,sound,muted,sensors}){
  root.innerHTML=`<div class="rush">
  <div class="rushField"></div>
  <div class="rushHUD"><div><small>실드</small><div class="rushShield"><i></i><i></i><i></i></div></div><div class="rushTrack"><small><span>구간</span><b>1 / 16</b></small><div><i></i></div></div><div><small>점수</small><b class="rushScore">0</b></div></div>
@@ -144,7 +144,9 @@ export function mount({root,signal,finish,sound,muted,sensors}){
  const render=renderer(field)
  const end=()=>{
   over=true;updateTilt();const won=hits<3;msg.textContent=won?'FINISH':'실드 소진'
-  sound(won?'win':'lose');timer=setTimeout(()=>{if(!signal.aborted)finish(collected*5+(won?20:0),(fast?'노바':'루나')+' 서킷 · '+(won?'완주 성공':section+'구간 통과')+'\n부스터 '+collected+'개 · 충돌 '+hits+'회'+(relay?' · 교대 '+swaps+'회':''))},1100)
+  const score=collected*5+(won?20:0)
+  progress?.(score)
+  sound(won?'win':'lose');timer=setTimeout(()=>{if(!signal.aborted)finish(score,(fast?'노바':'루나')+' 서킷 · '+(won?'완주 성공':section+'구간 통과')+'\n부스터 '+collected+'개 · 충돌 '+hits+'회'+(relay?' · 교대 '+swaps+'회':''))},1100)
  }
  function tick(now){
   if(signal.aborted)return
@@ -168,7 +170,7 @@ export function mount({root,signal,finish,sound,muted,sensors}){
     pos+=(lane-pos)*(1-Math.exp(-13*dt))
     for(const gate of gates)if(!gate.passed&&travel>=gate.z){
      gate.passed=true;section++;wait=.83
-     if(Math.abs(gate.ring-pos)<.49){collected++;boost=1;sound('hit');boostText.textContent='BOOST  +5';boostText.style.color='#6cecff'}
+     if(Math.abs(gate.ring-pos)<.49){collected++;progress?.(collected*5);boost=1;sound('hit');boostText.textContent='BOOST  +5';boostText.style.color='#6cecff'}
      else if(Math.abs(gate.red-pos)<.54){hits++;hit=1;boost=0;sound('lose');boostText.textContent='실드 −1';boostText.style.color='#ff8b91'}
      else boostText.textContent=''
      draw()

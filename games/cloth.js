@@ -294,7 +294,7 @@ const arrows={
 function control(dir,name){
  return `<button type="button" class="cl-key cl-${dir}" aria-label="${name}" data-cl="${dir}"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${arrows[dir]}"/></svg><span>${name}</span></button>`
 }
-export function mount({root,signal,finish,sound,sensors,team}){
+export function mount({root,signal,finish,progress,sound,sensors,team}){
  root.innerHTML=`<section class="cl-wrap">
   <div class="cl-hud">
    <div><small>경과 시간</small><b class="cl-time">00:00</b></div>
@@ -384,6 +384,9 @@ export function mount({root,signal,finish,sound,sensors,team}){
   if(at===5){celebrate=.78;clear();sound('win');return}
   sound('hit');at++;blink=.55;vx*=.39;vy*=.39
  }
+ // Spread completion credit over the four markers and the finish line.
+ const stageScore=passed=>Math.max(5*passed,20*passed-4*falls-Math.floor(Math.max(0,elapsed-45)/3))
+ let reported=0
  function fall(hole){
   sound('lose');falls++;pit=hole;drop=.89;clear();sensorWait=true
   loss.textContent=falls+'회'
@@ -392,7 +395,7 @@ export function mount({root,signal,finish,sound,sensors,team}){
   if(celebrate>0){
    celebrate-=dt
    if(celebrate<=0){
-    const score=Math.max(25,100-4*falls-Math.floor(Math.max(0,elapsed-45)/3))
+    const score=stageScore(5)
     dispose();finish(score,'완주 '+elapsed.toFixed(1)+'초 · 구멍 '+falls+'회 · 네 지점 모두 통과')
    }
    return
@@ -430,6 +433,8 @@ export function mount({root,signal,finish,sound,sensors,team}){
   if(Math.hypot(gx-u,gy-v)<.057)advance()
  }
  function hudUpdate(brake){
+  const live=stageScore(celebrate>0?5:at-1)
+  if(live!==reported){reported=live;progress?.(live)}
   const label=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0')
   if(clock.textContent!==label)clock.textContent=label
   ;[...hud.children].forEach((node,i)=>{

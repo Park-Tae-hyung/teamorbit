@@ -106,7 +106,13 @@ export function mount(ctx){
   main.innerHTML=`<div class="st-head"><h2>${title}</h2>${tag}</div>${body}`
   onPress=cb
  }
- function finish(score,text){if(finished||signal.aborted)return; finished=true;ctx.finish(clamp(Math.round(score)),text)}
+ let lastScore=0
+ function progress(score){
+  if(finished||signal.aborted||!ctx.progress)return
+  const value=clamp(Math.round(score))
+  if(value!==lastScore){lastScore=value;ctx.progress(value)}
+ }
+ function finish(score,text){if(finished||signal.aborted)return; progress(score);finished=true;ctx.finish(clamp(Math.round(score)),text)}
  function press(key){if(finished||signal.aborted)return;sound('tap');onPress(key,Number(key.slice(1)))}
  main.addEventListener('click',e=>{
   const hit=e.target.closest('button[data-s]')
@@ -138,6 +144,7 @@ export function mount(ctx){
      cpu-=bid;energy-=v;alliance=alliance&&energy>0&&cpu>0
      const won=v>bid?price:v===bid?price/2:0
      a+=won;b+=price-won
+     progress(a)
      report(won===price?'낙찰 성공':won?'공동 낙찰':'상대가 낙찰',stats(['우리 입찰',v],['상대 입찰',bid])+stamp('+'+won+'점',joined?'협상 성사':'이번 크리스털')+pair(a,b)+chamber(round===4?'모든 입찰이 끝났어요.':'남은 크리스털은 총 '+sum(prices.slice(round+1))+'점이에요. 다음 라운드에 우리 팀은 '+energy+'개, 상대는 '+cpu+'개를 쓸 수 있어요.'),round===4,()=>{
        v=Math.min(energy,3);if(++round===5)return finish(a,`우리 팀 ${a}점 · 컴퓨터 ${b}점`);play()
      },won>0)
@@ -173,6 +180,7 @@ export function mount(ctx){
      const risk=stake===0?0:(value(d)>=(stake===3?25:32)?stake:-stake)
      const net=value(d)+risk
      a+=net;b+=value(bot)
+     progress(a/1.2)
      report(net===value(bot)?'무승부':net>value(bot)?'이번 판 승리':'이번 판 패배',panel('우리 팀 · '+net+'점'+(stake?' (예측 '+signed(risk)+'점)':''),grid(5,d.map(face)))+panel('컴퓨터 · '+value(bot)+'점',grid(5,bot.map(face)))+pair(a,b),r===2,()=>{
       if(++r===3)return finish(a/1.2,`우리 팀 ${a}점 · 컴퓨터 ${b}점 · 누적 120점이면 만점`)
       held.clear();d=roll();tries=2;stake=0;play()
@@ -211,6 +219,7 @@ export function mount(ctx){
      parts.forEach((v,i)=>gains[i]+=v*rates[i]*assets/1000)
      weights.push(parts.slice())
      assets=Math.round(assets*(1+ret/100))
+     progress(assets/2)
      records[0].push(assets);records[1].push(Math.round(records[1].at(-1)*(1+sum(rates)/300)))
      const concentration=sum(weights.map(a=>Math.max(...a)))/weights.length
      const profile=sum(weights.map(sum))/weights.length<5?'현금 보유형':concentration>=6?'집중 투자형':'분산 투자형'
@@ -262,6 +271,7 @@ export function mount(ctx){
       if(k==='d0'){opened=true;return play()}
       if(k==='d1'){extra=true;return play()}
       const yes=+k===pick,gain=yes?(extra&&!discount?20:25):0;total+=gain
+      progress(total)
       report(yes?'예측 성공':'다른 회사가 급등했어요',stamp(win+' · '+cards[pick].join(''),'급등 기업')+
        hint(clue+' = '+key(cards[pick]))+stats(['획득',signed(gain)],['누적 점수',total]),r===3,()=>{
        if(++r===4)return finish(total,`네 번의 암호 해독으로 ${total}점을 모았어요.`);round()
@@ -300,6 +310,7 @@ export function mount(ctx){
       if(k!=='go'){history.push(+k);mine[+k]++;return play()}
       const gain=(x,y)=>sum(values.map((v,i)=>x[i]>y[i]?v:0)),u=gain(mine,cpu),c=gain(cpu,mine)
       a+=u;b+=c;prior=mine.slice()
+      progress(a+b?100*a/(a+b):50)
       const win=mine.filter((m,i)=>m>cpu[i]).length,extra=sum(mine.map((n,i)=>Math.max(0,n-cpu[i]-1)))
       const count=mine.filter(n=>n>0).length
       invested+=count;won+=win;unused+=extra
@@ -330,6 +341,7 @@ export function mount(ctx){
      const missing=gap.map((n,i)=>n?names[i]+' '+n:'').filter(Boolean)
      const portrait=Math.min(...powers)===5?'균형형':powers.filter(n=>n===Math.max(...powers)).length>1?'융합형':['실행형','탐구형','소통형'][powers.indexOf(Math.max(...powers))]
      let gain=ok===3?20:5*ok;total+=gain
+     progress(total)
      report(ok===3?'도시 문제 해결':'일부 목표 달성',display+stamp('+'+gain+'점',[...pick].map(i=>team[i][0]).join(' + '))+chamber(missing.length?'필요했던 능력 · '+missing.join(' · '):'세 가지 힘을 모두 모았어요. 팀원들이 어떻게 역할을 나눴는지 이야기해 보세요.')+
        (r===4?panel('이번 팀의 배치 유형 · '+portrait,stats(...names.map((name,i)=>[name,powers[i]+' / 5']))):hint('누적 '+total+'점')),r===4,()=>{
       if(++r===5)return finish(total,portrait+' 원정대 · 다섯 도시에서 '+total+'점을 모았어요.');pick.clear();play()
@@ -351,11 +363,13 @@ export function mount(ctx){
    const [phrase,reason,fix,wrong,why]=scenarios[r],reasons=shuffle([reason,...shuffle(scenarios.map(s=>s[1]).filter(v=>v!==reason)).slice(0,2)]),phrases=shuffle([fix,wrong])
    show('무엇이 대화를 막을까요?',path(5,r)+speaker('“'+phrase+'”','팀원의 말')+options(reasons),k=>{
     let found=reasons[+k]===reason
+    progress(total+(found?10:0))
     show('어떻게 바꿔 말할까요?',path(5,r)+speaker('“'+phrase+'”',reason+(found?' · 정답':' · 다시 살펴봐요'))+options(phrases),j=>{
      let good=phrases[+j]===fix
      if(!found||!good)revisit.push(reason)
      foundCount+=Number(found);fixCount+=Number(good)
      total+=10*(Number(found)+Number(good))
+     progress(total)
      report(good?'대화가 이어져요':'이 표현을 써 보세요',stats(['발견',found?'+10':'0'],['다시 쓰기',good?'+10':'0'],['누적',total])+speaker(fix,reason)+hint(why)+
        (r===4?chamber('탐지 '+foundCount+'/5 · 바꿔 말하기 '+fixCount+'/5 · '+(revisit.length?'다음 대화에서 ‘'+revisit[0]+'’ 표현에 특히 주의해 보세요.':'서로의 말을 구체적으로 듣는 연습을 잘 마쳤어요.')):''),r===4,()=>{
       if(++r===5)return finish(total,'다섯 장면 중 총 '+total/10+'개의 표현을 잘 짚었어요.');round()
@@ -397,6 +411,7 @@ export function mount(ctx){
      if(k==='undo'){undo();return play()}
      if(k!=='go'){deal(i,k[0]==='b'?Math.floor(cash/price(i)):k[0]==='s'?-hold[i]:k[0]==='p'?1:-1);return play()}
      diff.forEach((delta,j)=>data[j].push(Math.max(1,price(j)+delta+rand(5)-2)))
+     progress(total()/1.8)
      ledger=[];showBook=false;balance.push(total());peak=Math.max(peak,total());drawdown=Math.max(drawdown,(peak-total())/peak)
      if(++r===8){
       const passive=data[0].map((v,i)=>v*4+data[1][i]*5+2)
@@ -463,6 +478,7 @@ export function mount(ctx){
      return show(ship?'선원 회의':'고객 상담',speaker(ask,ship?'현장의 목소리':'고객의 말')+options(candidates),n=>{
       const ok=candidates[+n]===answers[0];consulted=true
       if(ok)metrics[1]=clamp(metrics[1]+5)
+      if(ok)progress(index()/0.72)
       report(ok?'신뢰가 높아졌어요':'다른 접근을 생각해 보세요',speaker(answers[0],ship?'협력하는 방법':'추천 응답')+hint(ok?'신뢰 +5 · 최대 100까지 반영해요.':'상대가 말한 불편을 직접 해결하는 방법을 먼저 찾아보세요.'),false,play,ok)
      })
     }
@@ -470,6 +486,7 @@ export function mount(ctx){
     journal.push([step,life?opts[choice]:opts[choice][0]])
     if(life)metrics[choice]++
     else metrics=metrics.map((v,j)=>clamp(v+opts[choice][j+1]))
+    progress(life?100*journal.length/cases.length:index()/0.72)
     if(++r<6)return play()
     const low=Math.min(...metrics),high=Math.max(...metrics)
     const desc=life?['새로운 경험을 쌓는 탐험가','사람을 이어 주는 동반자','자기만의 리듬을 아는 휴식가'][metrics.indexOf(high)]:''
@@ -484,26 +501,31 @@ export function mount(ctx){
   const symbols=['●','▲','◆','■'],colors=['#6ef5fa','#b593ff','#ffb560','#ff789d']
   const pad=i=>`<span style="color:${colors[i]}">${symbols[i]}</span>`
   let r=0,hits=0,misses=0,elapsed=0,averages=[],last,lastHit
+  const lengths=[5,7,9],required=sum(lengths)
+  const score=(accuracy,avg)=>accuracy*0.7+30*clamp(1-(avg-500)/2000,1)
   const logs=[[],[],[],[]]
   useShake('.st-pad[data-s="2"]')
   function round(){
    let prompts=[],index=0,errors=0
    prompts.push(...shuffle([0,1,2,3]))
-   while(prompts.length<5+2*r)prompts.push(shuffle([0,1,2,3].filter(i=>i!==prompts.at(-1)))[0])
+   while(prompts.length<lengths[r])prompts.push(shuffle([0,1,2,3].filter(i=>i!==prompts.at(-1)))[0])
    function play(){
     show('빛나는 신호를 이어 주세요',`<div class="st-prompts">${prompts.map((n,i)=>`<b class="${i===index?'on':i<index?'passed':''}">${i<index?'✓':pad(n)}</b>`).join('')}</div>`+
      grid(2,symbols.map((n,i)=>btn(i,pad(i),'st-pad')))+
      hint('성공 '+index+' / '+prompts.length+'　·　실수 '+errors+'회'+(ctx.sensors?.enabled?.()?'　·　마름모는 흔들기 가능':'')),k=>{
       if(+k===prompts[index]){const now=performance.now();logs[+k].push(now-lastHit);lastHit=now;index++;hits++;sound('hit')}else{errors++;misses++;sound('lose')}
+      const time=performance.now()-last
+      const accuracy=Math.round(100*hits/(hits+misses)),avg=hits?Math.round((elapsed+time)/hits):0
+      // Weight accuracy and speed by the number of signals actually cleared.
+      progress(score(accuracy,avg)*hits/required)
       if(index<prompts.length)return play()
-      const time=performance.now()-last;elapsed+=time
+      elapsed+=time
       averages.push(Math.round(time/prompts.length))
-      const accuracy=Math.round(100*hits/(hits+misses)),avg=Math.round(elapsed/hits)
       report('우리 팀 신호 분석',stats(['누적 정확도',accuracy+'%'],['평균 반응',avg+' ms'])+
        grid(4,logs.map((times,i)=>'<div class="st-sample">'+pad(i)+'<small>'+Math.round(sum(times)/times.length)+' ms</small></div>'))+
        averages.map((v,i)=>panel((i+1)+'라운드 · '+v+' ms',meter(v,Math.max(1000,...averages)))).join('')+
        hint(misses>hits/5?'속도보다 정확도에 집중해 보세요. 모양을 소리 내어 읽어도 좋아요.':avg<750?'신호를 빠르고 정확하게 연결했어요.':'다음 차례를 미리 확인하면 반응 시간을 줄일 수 있어요.'),r===2,()=>{
-        if(++r===3)return finish(accuracy*0.7+30*clamp(1-(avg-500)/2000,1),`정확도 ${accuracy}% · 평균 반응 ${avg}ms · 실수 ${misses}회`)
+        if(++r===lengths.length)return finish(score(accuracy,avg),`정확도 ${accuracy}% · 평균 반응 ${avg}ms · 실수 ${misses}회`)
         round()
        })
      },ticker(3,r))
@@ -544,6 +566,7 @@ export function mount(ctx){
      if(k==='upgrade'){minutes-=4;speed+=3}
      if(k==='make'){minutes-=2;count+=speed*2}
      turn++
+     progress(count/1.6)
      if(!minutes)return finish(count/1.6,`작업 ${turn}회 · 총 ${count}개 생산 · 최종 분당 ${speed}개`)
      play()
     })
@@ -594,6 +617,8 @@ export function mount(ctx){
     show(names[i]+' 차례',speaker(question,'정답 선택')+options(choices),n=>{
      const ok=choices[+n]===solution
      if(ok)scores[i]++
+     // This activity awards completion, not a particular team's raw quiz score.
+     progress((r+1)*20)
      report(ok?'정답 · 1점 획득':'아쉬워요',stamp(solution,'정답')+stats(...names.map((name,j)=>[name,scores[j]+'점'])),r===4,()=>{
       if(++r<5)return ask()
       const best=Math.max(...scores),winners=names.filter((name,j)=>scores[j]===best)

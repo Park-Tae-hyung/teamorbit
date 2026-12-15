@@ -10,7 +10,7 @@ const paths=[
 ]
 const action=(id,text,disabled=false,main=false)=>'<button data-retro="'+id+'" class="rtAction'+(main?' rtPrimary':'')+'" '+(disabled?'disabled':'')+'>'+text+'</button>'
 const adjacent=(a,b)=>Math.abs(a%5-b%5)+Math.abs(Math.floor(a/5)-Math.floor(b/5))===1
-function domino({root,signal,finish,sound,sensors}){
+function domino({root,signal,finish,progress,sound,sensors}){
  let level=0,placed=[],falling=false,hints=0,complete=false,hint=-1,timeout,chainSum=0
  let free=false,brush=0,paint=[0]
  const inks=['#f3f8ff','#ffae98','#9cedce','#c7acff']
@@ -33,6 +33,9 @@ function domino({root,signal,finish,sound,sensors}){
   let cells=''
   const {stars,walls}=current(),last=placed.at(-1)
   const done=last===goal()
+  // Each required star and the flag share the stage credit. Undo and hints count immediately.
+  const cleared=level+(collected()+Number(done))/(stars.length+1)
+  progress?.(free?(completePath()?4*placed.length:0):Math.max(0,Math.round(100*cleared/paths.length)-hints*5))
   for(let n=0;n<25;n++){
    const j=placed.indexOf(n),wall=walls.includes(n),star=stars.includes(n),target=n===goal()
    const open=j<0&&!wall&&!done&&adjacent(last,n)&&(!target||unlocked())
@@ -107,7 +110,7 @@ const rock=[
 const star=[
  '    w    ','   wyw   ','   wyy   ','wwwwyyyyy',' yyyyyyo ','  yyyyoo ','  yyooy  ',' yo   yo ',' o     o ']
 const palette={w:'#f0ffff',c:'#60f2ff',p:'#5b7eff',r:'#ff6395',b:'#38368c',y:'#ffe94e',o:'#ff9939',1:'#894050',2:'#dd5e64',3:'#ff9282'}
-function flight({root,signal,sound,finish,sensors,muted}){
+function flight({root,signal,sound,finish,progress,sensors,muted,bgm}){
  root.innerHTML='<div class="rtShell"><div class="rtGame rtArc"><div class="rtHead"><span class="rtHealth"></span><b class="rtScore"></b><span class="rtTime"></span></div><div class="rtSky"><canvas width="480" height="480" aria-label="우주선 비행 화면"></canvas><div class="rtOverlay"></div></div><div class="rtButtons">'+action('left','왼쪽',true)+action('pause','일시정지',true)+action('right','오른쪽',true)+'</div></div></div>'
  const find=s=>root.querySelector(s)
  const canvas=find('canvas'),g=canvas.getContext('2d'),overlay=find('.rtOverlay'),pause=find('[data-retro=pause]'),health=find('.rtHealth'),points=find('.rtScore'),time=find('.rtTime')
@@ -125,6 +128,7 @@ function flight({root,signal,sound,finish,sensors,muted}){
   osc.connect(vol).connect(synth.destination);osc.start(now);osc.stop(now+.18);note++
  }
  sensors?.on(({x:value})=>{if(Number.isFinite(value))tilt=Math.max(-1,Math.min(1,value))})
+ let reported=0
  const score=()=>Math.min(100,Math.floor(t)+3*collected)
  function sprite(image,x,y,s){
   const ox=Math.round(x-image[0].length*s/2),oy=Math.round(y-image.length*s/2)
@@ -159,7 +163,9 @@ function flight({root,signal,sound,finish,sensors,muted}){
   if(shield>0){g.strokeStyle='#84f5ff';g.lineWidth=2;g.beginPath();g.arc(x,420,31,0,Math.PI*2);g.stroke()}
   sprite(ship,x,420,4)
   health.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)
-  points.textContent=score()+'점 · ★ '+collected
+  const live=score()
+  if(live!==reported){reported=live;progress?.(live)}
+  points.textContent=live+'점 · ★ '+collected
   time.textContent=Math.ceil(30-t)+'초'
  }
  function update(dt){
@@ -200,7 +206,7 @@ function flight({root,signal,sound,finish,sensors,muted}){
   frame=requestAnimationFrame(tick)
  }
  function resume(){
-  if(!muted?.()){
+  if(!bgm&&!muted?.()){
    try{synth??=new (window.AudioContext||window.webkitAudioContext)();synth.resume().catch(()=>{})}catch{}
   }
   overlay.hidden=true;phase='run';last=0;pause.disabled=find('[data-retro=left]').disabled=find('[data-retro=right]').disabled=false;frame=requestAnimationFrame(tick)

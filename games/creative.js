@@ -78,8 +78,16 @@ function setup(ctx){
   if(title!==prev)root.scrollTop=0
   prev=title
  }
+ // Activities scored on completion preview the fraction of required steps finished.
+ // Only a numeric value leaves the game. Never send photos, text, choices or votes.
+ let previousScore
+ const progress=(steps,required=1,max=100)=>{
+  if(!ctx.progress||locked||signal.aborted)return
+  const value=Math.round(max*Math.min(1,Math.max(0,steps/required)))
+  if(value!==previousScore){previousScore=value;ctx.progress(value)}
+ }
  const end=(n,s)=>{if(locked)return;locked=true;cleanup();ctx.finish(Math.round(Math.max(0,Math.min(n,100))),s)}
- return {bind(fn){ctrl=fn},show,$,card,ctx,ping,loop,stop,end}
+ return {bind(fn){ctrl=fn},show,$,card,ctx,ping,loop,stop,end,progress}
 }
 
 
@@ -228,7 +236,7 @@ function captureSession({ctx,show,$},back){
 const photoControls=(label,has=false,design=false)=>`<div class="cr-photo-options">${row(btn('lens',label),has?btn('unphoto','사진 빼기'):'')}${note(design?'선택 사항 · 사진에서 색만 추출해요. 새 도안을 적용하면 판이 비워져요.':'선택 사항 · 모두의 동의를 받고 촬영해 주세요. 사진은 기기에서만 처리하며 직접 저장한 작품에만 남아요.')}</div>`
 
 
-function album({show,$,ping,loop,stop,end,ctx}){
+function album({progress,show,$,ping,loop,stop,end,ctx}){
  const camera=captureSession({ctx,show,$},()=>render())
  let photo='',hook='우리만의 빛을 켜',song='첫 번째 궤도',stage=false,bar=0
 
@@ -280,8 +288,8 @@ function album({show,$,ping,loop,stop,end,ctx}){
   if(camera.route(a))return
   if(a==='lens'){stop();play=false;return camera.photo('우리의 데뷔 화보',canvas=>{photo=canvas.toDataURL('image/jpeg',.9)},960,674)}
   if(a==='unphoto')photo=''
-  if(a==='debut'){stage=true;play=heard=true;bar=0;pos=-1;render();return loop(tick,tempo())}
-  if(a==='edit'){stage=play=false;stop()}
+  if(a==='debut'){progress(1);stage=true;play=heard=true;bar=0;pos=-1;render();return loop(tick,tempo())}
+  if(a==='edit'){stage=play=false;stop();progress(1,1,10)}
   if(a.startsWith('live'))return ping([261,330,392,494,523][Number(a.slice(4))]*(1+mode/10),.48,'triangle',.24)
   if(a[0]==='p'&&a!=='play'){
    pattern[i]^=1;b.setAttribute('aria-pressed',String(!!pattern[i]));$('[data-a="done"]').disabled=count()<4;$('[data-a="wav"]').disabled=!count();$('[data-a="debut"]').disabled=count()<4
@@ -289,7 +297,7 @@ function album({show,$,ping,loop,stop,end,ctx}){
   }
   if(a[0]==='g'&&mode!==i){mode=i;set();pos=-1;if(play)loop(tick,tempo())}
   if(a==='reset'){set();pos=-1}
-  if(a==='play'){play=!play;if(play){heard=true;pos=-1;loop(tick,tempo())}else stop()}
+  if(a==='play'){play=!play;if(play){heard=true;progress(1,1,10);pos=-1;loop(tick,tempo())}else stop()}
   if(a==='save')return save('앨범커버.svg',art())
   if(a==='wav')return renderTrack(playChord,tempo())
   if(a==='done')return end(heard?100:90,`${name.trim()||'ORBIT'}의 데뷔 앨범 완성 · 8박에 음 ${count()}개`)
@@ -298,7 +306,7 @@ function album({show,$,ping,loop,stop,end,ctx}){
 }
 
 
-function bricks({show,$,ctx,end,ping}){
+function bricks({progress,show,$,ctx,end,ping}){
  const puzzle=ctx.game.id===48
  const camera=captureSession({ctx,show,$},()=>render())
  function pixelate(canvas){
@@ -352,6 +360,23 @@ function bricks({show,$,ctx,end,ping}){
  const value=i=>blocks[i].at(-1)??-1
  const errors=()=>seq(25).filter(i=>expected(i)!==value(i))
  const size=()=>blocks.reduce((n,p)=>n+p.length,0)
+ const available=()=>Math.max(60,100-hints*3)
+ function reportBlocks(){
+  if(!ctx.progress)return
+  if(puzzle){
+   const required=layouts[selected].replaceAll('.','').length
+   return progress(required-errors().length,required,available())
+  }
+  if(task===0)return progress(size(),8)
+  if(task===1)return progress(achieved()?2:Number(blocks.some(p=>p.length>=4)),2)
+  let best=0
+  for(let r=0;r<5;r++){
+   const line=blocks.slice(5*r,5*r+5)
+   if(task===2)best=Math.max(best,line.filter((p,i)=>p.length===i+1).length)
+   else for(let h=1;h<=5;h++)best=Math.max(best,new Set(line.filter(p=>p.length===h).map(p=>p.at(-1))).size)
+  }
+  progress(task===3?Math.min(best/5,size()/8):best/5)
+ }
  const plane=(x,y,d,c)=>`<path transform="translate(${x} ${y})" d="${d}" fill="${c}" stroke="#071329" stroke-opacity=".3" stroke-width=".7"/>`
  const top='M0 -16L30 0L0 16L-30 0Z',right='M30 0L30 19L0 35L0 16Z',left='M-30 0L0 16L0 35L-30 19Z'
  function scene(){
@@ -372,6 +397,7 @@ function bricks({show,$,ctx,end,ping}){
   return `<${guide?'span':'button type="button" data-a="b'+i+'" aria-label="'+(1+Math.floor(i/5))+'행 '+(1+i%5)+'열 '+blocks[i].length+'층"'} style="--tile:${palette[c]||'#2b3651'}">${guide||puzzle?'':blocks[i].length||''}</${guide?'span':'button'}>`
  })}</div>`
  function render(){
+  reportBlocks()
   show(puzzle?'도안을 따라 놓아요':'한 칸씩, 한 층 더',puzzle?'제시된 도안과 똑같이 만들면 성공해요. 도안을 바꾸면 판도 비워져요.':'앞에서 본 조각과 위에서 본 설계도예요. 왼쪽 위 칸은 조각의 가장 뒤쪽이에요.',split(
    puzzle?group(title,'g',selected)+grid(true)+(selected===3?row(btn('remix','새 패턴으로 다시 시작')):note('도안 · '+title[selected]))+photoControls('물건 찍어 도안 만들기',false,true)+(errors().length?'':row(btn('save','입체 작품 저장'))):group(tasks,'t',task)+scene()+row(btn('turn','90° 회전'),btn('save','작품 저장')),
    swatches(ink,btn('erase','지우개',ink===-1?'is-cr-on':''))+grid(false)+row(btn('undo','되돌리기','',!history.length),puzzle?btn('hint','다음 칸 힌트','',!errors().length):tag(size()+' / 125개'),cta('done',puzzle?'도안 완성':'조각 완성',puzzle?!!errors().length:!achieved()))+
@@ -382,13 +408,13 @@ function bricks({show,$,ctx,end,ping}){
  return {click(a,i){
   if(camera.route(a))return
   if(a==='lens')return camera.photo('색이 선명한 물건을 찍어 보세요',pixelate,500,500,'environment')
-  if(a==='done')return end(puzzle?Math.max(60,100-hints*3):100,puzzle?(selected===4?'촬영한':title[selected])+' 도안 완성 · 힌트 '+hints+'회':size()+'개의 블록으로 만든 '+Math.max(...blocks.map(p=>p.length))+'층 조각')
+  if(a==='done')return end(puzzle?available():100,puzzle?(selected===4?'촬영한':title[selected])+' 도안 완성 · 힌트 '+hints+'회':size()+'개의 블록으로 만든 '+Math.max(...blocks.map(p=>p.length))+'층 조각')
   if(/^t[0-3]$/.test(a))task=i
   if(a==='save')return save('브릭조각.svg',scene())
   if(a==='hint'){
    const first=errors()[0],target=$('[data-a="b'+first+'"]')
    if(!target.classList.contains('cr-hint'))hints++
-   target.classList.add('cr-hint');return
+   reportBlocks();target.classList.add('cr-hint');return
   }
   if(a==='undo'&&history.length)blocks=history.pop()
   if(a==='remix'){layouts[3]=design();i=3;selected=-1;a='g3'}
@@ -409,7 +435,7 @@ function bricks({show,$,ctx,end,ping}){
  }}
 }
 
-function builder({show,$,end,ping}){
+function builder({progress,show,$,end,ping}){
  const ideas=[['우리 반 투표','찬성','반대'],['팀 득점판','달 팀','별 팀'],['습관 카운터','완료','내일 도전'],['점심 메뉴 추첨','볶음밥','파스타']]
  let mode=0,ink=3,by=1,fields=[...ideas[0]],votes=[0,0],tested=[false,false]
  const names=i=>fields[i].trim()||ideas[mode][i]
@@ -417,6 +443,7 @@ function builder({show,$,end,ping}){
  const brief=()=>`‘${names(0)}’ 웹앱을 만들어 줘. ${mode===3?'추첨하기를 누르면 두 후보 중 하나를 같은 확률로 골라서 해당 후보의 횟수에 '+by+'씩 더해 줘.':'각 버튼을 누르면 해당 숫자에 '+by+'씩 더해 줘.'} 두 항목은 ‘${names(1)}’과 ‘${names(2)}’야. 초기화 버튼으로 두 수를 모두 0으로 돌릴 수 있어야 해. 강조색은 ${palette[ink]}로 하고, 휴대폰에서 터치하기 쉬운 크기로 만들어 줘. 파일 한 개로 저장해 인터넷 없이 동작하게 해 줘.`
  const preview=()=>`<div class="cr-phone" style="--accent:${palette[ink]}"><i></i><h3>${esc(names(0))}</h3><small>한 번에 +${by}</small><div>${each(2,i=>`<b>${votes[i]}</b>`)}</div><div>${each(2,i=>mode===3?'<span style="flex:1">'+esc(names(i+1))+'</span>':btn('v'+i,esc(names(i+1))))}</div>${mode===3?'<output style="display:block;margin:16px auto;color:var(--accent)">'+(choice===false?'둘 중 하나를 뽑아요.':esc(names(choice+1))+' 당첨!')+'</output><div>'+btn('lucky','추첨하기')+'</div>':''}<div>${btn('zero','집계 초기화')}</div></div>`
  function render(){
+  progress(tested.filter(Boolean).length,2)
   show('작은 앱을 만들어요',mode===3?'추첨하기와 집계 초기화 버튼을 모두 눌러 테스트하세요.':'앱의 쓰임새를 정한 뒤 두 버튼을 모두 눌러 테스트하세요.',split(
    group(['의견 모으기','점수 세기','습관 기록','랜덤 추첨'],'g',mode)+note('용도를 바꾸면 내용이 초기화돼요.')+field(0,'앱 이름',fields[0],16)+field(1,mode===3?'첫 번째 후보':'첫 번째 버튼',fields[1],8)+field(2,mode===3?'두 번째 후보':'두 번째 버튼',fields[2],8)+group(['한 번에 +1','+2','+3'],'d',by-1)+swatches(ink),
    '<div class="cr-preview">'+preview()+'</div><div class="cr-apptools">'+tools()+'</div>'
@@ -446,7 +473,7 @@ function builder({show,$,end,ping}){
  }}
 }
 
-function strengths({show,end,ctx}){
+function strengths({progress,show,end,ctx}){
  const labels=['발상','조율','실행','분석','표현','경청'],tasks=['새로운 놀이 고안하기','의견을 모아 일정 짜기','행사 준비물 배치하기','설문 결과 비교하기','팀 소개 포스터 그리기','동료의 고민 듣기']
  const roles=['기획자','조정자','실행가','분석가','표현가','경청자']
  let data=[],pick=[],review=false
@@ -481,14 +508,14 @@ function strengths({show,end,ctx}){
   if(a==='save')return save('강점탐험대.svg',suit())
   if(a[0]==='u')uniform=i
   if(a[0]==='f')return end(100,['작은 축제','여행 일정','라디오 방송'][i]+'에 도전! '+data.map((p,k)=>(k+1)+'번 '+roles[p[0]]).join(' · '))
-  if(a==='next'){data.push([...pick]);pick=[];review=data.length===3}
+  if(a==='next'){data.push([...pick]);pick=[];review=data.length===3;progress(data.length,4)}
   if(a[0]==='p'){if(pick.includes(i))pick=pick.filter(v=>v!==i);else{if(pick.length===2)pick.shift();pick.push(i)}}
   render()
  }}
 }
 
 
-function cinema({show,$,ping,end,loop,stop}){
+function cinema({progress,show,$,ping,end,loop,stop}){
  const names=['노을 항구','유리 도시','달의 계곡'],heroes=['종이비행기','달 탐사선','꼬마 유령']
  const scenes=[{b:0,h:0,line:'우리는 바람의 끝을 찾아 떠났다.'},{b:1,h:1,line:'빛나는 탑 너머로 신호가 들렸다.'},{b:2,h:2,line:'저 달에도 누군가 살고 있었다!'}]
  let k=0,playing=false,viewed=false,cut=0
@@ -522,11 +549,13 @@ function cinema({show,$,ping,end,loop,stop}){
 
 
  const screening=()=>{
+  progress(3+cut,6)
   show('우리 팀 단편 상영회','장면은 약 3초마다 전환돼요. 원할 때 직접 넘길 수도 있어요.',`<div class="cr-screen">${frame(cut)}</div>`+row(btn('edit','다시 편집'),cta('next',cut===2?'엔딩 보기':'다음 장면')),`${cut+1} / 3`)
   ping([330,494,659][cut],.7)
  }
  const advance=()=>{if(cut<2){cut++;screening()}else{stop();playing=false;viewed=true;render()}}
  function render(){
+  progress(viewed?6:k,6)
   if(viewed)return show('마지막 장면이 끝났어요','우리 영화에 가장 어울리는 제목을 함께 정해 보세요.',`<div class="cr-strips">${frames()}</div>`+field('title','영화 제목',title,22,'우리 팀의 단편 영화')+row(btn('edit','다시 편집'),btn('play','다시 상영'),btn('film','영화 저장 · HTML'),cta('done','상영 완료')))
   const scene=scenes[k]
   show(['첫 장면을 열어요','이야기를 뒤집어요','결말을 정해요'][k],'배경과 주인공, 움직임을 고르세요. 자막을 직접 쓰거나 아이디어를 골라 보세요.',`<div class="cr-screen">${frame(k)}</div>`+group(names,'b',scene.b)+group(heroes,'h',scene.h)+group(shots,'m',moves[k])+field('line','장면 자막',scene.line,32)+row(btn('idea','자막 아이디어'),btn('prev','이전 장면','',!k),cta(k<2?'next':'play',k<2?'다음 장면':'상영 시작')),`${k+1} / 3`)
@@ -553,7 +582,7 @@ function cinema({show,$,ping,end,loop,stop}){
  }}
 }
 
-function comic({show,$,ctx,end}){
+function comic({progress,show,$,ctx,end}){
  let k=0,ink=4,width=5,review=false,stroke=null
  const camera=captureSession({ctx,show,$},()=>render())
  const strips=seq(6).map(()=>({text:'',lines:[],keyword:'',miss:false}))
@@ -612,6 +641,7 @@ function comic({show,$,ctx,end}){
  }
  function render(){
   stroke=null
+  progress(review?amount:k,amount)
   if(review)return show('우리의 '+amount+'컷 이야기','작품을 저장하고 최고의 장면을 골라 보세요. 편집하면 투표가 초기화돼요.',`<div class="cr-strips cr-count${amount}">${each(amount,i=>'<div>'+strip(i)+tag((i+1)+'컷')+'</div>')}</div>`+ballot()+row(btn('edit','다시 편집'),btn('save','만화 저장'),cta('done','발행 완료')))
   const s=strips[k]
   show(lead(k),'화면에 직접 그린 뒤 다음 사람에게 넘겨요. 사진 위에 그릴 때는 한 획 취소로 지워요.',split(
@@ -643,7 +673,7 @@ function comic({show,$,ctx,end}){
  }}
 }
 
-function awards({show,$,ping,end}){
+function awards({progress,show,$,ping,end}){
  let recipient='',reason='',award=0,opened=false,special=''
  const awardName=()=>special.trim()||names[award]
  const names=['함께 빛난 상','든든한 지원군 상','분위기 메이커 상','발견의 달인 상']
@@ -652,14 +682,16 @@ function awards({show,$,ping,end}){
   return svg(620,444,`<defs>${grad('#0e1939',color)}${grad('#ffefb1','#f3a636','gold')}</defs><rect width="620" height="444" fill="url(#sky)" rx="16"/>${sparks(620,430,42)}<rect x="16" y="16" width="588" height="412" rx="8" fill="none" stroke="url(#gold)" stroke-width="3"/><rect x="23" y="23" width="574" height="398" rx="6" fill="none" stroke="#fde797"/><g transform="translate(310 83)" fill="url(#gold)"><path d="M-20 14L-34 58L-15 53L-4 66L4 19L21 65L27 50L43 56L25 12Z" fill="#ec7c62"/><circle r="37"/><circle r="30" fill="${color}"/><path d="M0 -25L7 -8L25 -7L12 5L15 21L0 13L-15 21L-12 5L-25 -7L-7 -8Z"/></g>${caption(310,191,awardName(),Math.min(37,540/awardName().length),'#ffeab0')}${caption(310,252,recipient.trim()||'오늘의 주인공',44)}<path d="M142 278H478" stroke="#fce9b8"/>${caption(310,321,reason.trim()||'함께해 줘서 고마워요.',Math.min(22,535/Math.max(1,reason.length)))}${caption(310,388,'T E A M   O R B I T   •   A W A R D S',15,'#ffeab0')}`,'cr-cert')
  }
  const valid=()=>recipient.trim()&&reason.trim()
+ const reportForm=()=>progress(Number(!!recipient.trim())+Number(!!reason.trim())+Number(opened),3)
  function render(){
+  reportForm()
   if(opened)return show('수상을 축하합니다!','다 같이 큰 박수로 축하해 주세요.',`<div class="cr-carpet"><div class="cr-shine">${each(36,i=>`<i style="--lag:-${i*.19}s;left:${(31.6*i)%100}%;--ink:${palette[i%6]}"></i>`)}</div><div class="cr-award">${certificate()}</div></div>`+row(btn('edit','다시 편집'),btn('save','상장 저장'),cta('done','시상 완료')))
   show('오늘의 주인공은?','상 이름을 고르고, 고마웠던 순간을 한 문장으로 남겨 보세요.',split(
    '<div class="cr-certview">'+certificate()+'</div>',group(names,'g',special?-1:award)+field('special','직접 만든 상 이름 · 선택',special,18,'예) 끝까지 함께한 상')+field('recipient','받는 사람의 별명',recipient,10,'예) 햇살')+field('reason','전하고 싶은 말',reason,32,'예) 일이 늦어져도 끝까지 도와줘서 고마워!')+row(cta('open','상장 공개',!valid()))
   ))
  }
  render()
- return {input(k,v){if(k==='recipient')recipient=v;else if(k==='special'){special=v;$('.cr-picks').querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(!special&&i===award));b.classList.toggle('is-cr-on',!special&&i===award)})}else reason=v;$('.cr-certview').innerHTML=certificate();$('[data-a="open"]').disabled=!valid()},click(a,i){
+ return {input(k,v){if(k==='recipient')recipient=v;else if(k==='special'){special=v;$('.cr-picks').querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(!special&&i===award));b.classList.toggle('is-cr-on',!special&&i===award)})}else reason=v;reportForm();$('.cr-certview').innerHTML=certificate();$('[data-a="open"]').disabled=!valid()},click(a,i){
   if(a==='save')return save('우리팀상장.svg',certificate())
   if(a==='done')return end(100,awardName()+' 시상을 마쳤어요. 축하합니다!')
   if(a==='open'){opened=true;[330,415,494,664].forEach(f=>ping(f,.65))}
@@ -670,7 +702,7 @@ function awards({show,$,ping,end}){
 }
 
 
-function translate({show,end,ctx,$}){
+function translate({progress,show,end,ctx,$}){
  const cases=[
   ['자료를 보내 주기로 한 날','너는 왜 항상 약속을 안 지켜?',[
    ['어제까지 받기로 한 자료가 아직 안 왔어.','네가 이번에도 게으름을 피웠어.'],
@@ -702,6 +734,7 @@ function translate({show,end,ctx,$}){
  function render(){
   const [place,base,opts,correct]=cases[k]
   const review=step===3
+  if(review)progress(score+picks.filter((v,i)=>v===correct[i]).length,9)
   const lines=picks.map((v,i)=>`<div class="cr-chat ${review?(v===correct[i]?'cr-good':'cr-warn'):''}"><strong>${parts[i]}</strong> ${opts[i][v]}</div>`).join('')
   show(place,review?'선택한 문장과 추천 표현을 비교해 보세요.':parts[step]+' 표현을 골라 보세요.',split(
    `<div class="cr-bubble">“${base}”</div>${lines||note('상황을 설명하는 문장부터 만들어 볼까요?')}`+(review?field('practice','내 말로 다시 쓰기',custom,120,'예) 오늘 회의가 늦어져서 걱정돼. 같이 정리할까?')+'<div class="cr-coach" aria-live="polite">'+coach()+'</div>':''),
@@ -722,7 +755,7 @@ function translate({show,end,ctx,$}){
  }}
 }
 
-function promptLab({show,$,end,ctx,card}){
+function promptLab({progress,show,$,end,ctx,card}){
  const briefs=[
   ['독서 모임 초대','신입생에게 보낼 공지예요. 5월 3일 오후 4시 도서관에서 열리고, 3줄 이내로 작성해야 해요.',[
    ['독서 모임 공지를 작성해 줘.','기막힌 글을 하나 써 줘.'],
@@ -760,6 +793,7 @@ function promptLab({show,$,end,ctx,card}){
  function render(){
   const [title,req,opts,correct]=tasks()[k]
   const count=selected.filter((v,i)=>v===correct[i]).length
+  if(review)progress(total+count,8)
   show(title,review?'요구 조건과 일치하는지 정해진 기준으로 확인했어요.':'각 항목에서 의뢰 내용에 맞는 문장을 하나씩 고르세요.',split(
    (k===0&&!review?group(['문서 작성','이미지 제작'],'m',medium):'')+focus(req)+tag('내가 만든 요청문')+note(esc(text())||'고른 문장이 여기에 이어져요.')+
    (review?focus('조건 '+count+' / 4 충족')+row(btn('copy','요청문 파일 저장'),cta('next',k?'결과 보기':'다음 의뢰')):row(cta('inspect','조건 대조하기',selected.includes(-1)))),
@@ -781,7 +815,7 @@ function promptLab({show,$,end,ctx,card}){
  }}
 }
 
-function detect({show,end,ctx,$}){
+function detect({progress,show,end,ctx,$}){
  const examples=[
   ['체험실 일정','3교시는 10시 20분에 시작합니다. 사진 촬영 15분, 작품 소개 20분, 정리 10분 순서로 진행합니다.',['사진 촬영은 10시 35분까지예요.','작품 소개는 10시 55분에 끝나요.','정리까지 마치면 11시 15분이에요.'],2,'총 45분이므로 10시 20분부터 11시 5분까지예요.'],
   ['간식 주문','주스 8개를 개당 1,500원에, 쿠키 10개를 개당 800원에 샀어요. 사용 가능한 돈은 22,000원이에요.',['간식을 모두 사고 3,000원이 남아요.','쿠키 값은 총 8,000원이에요.','주스를 사는 데 12,000원을 썼어요.'],0,'주스와 쿠키 합계가 20,000원이니 2,000원이 남아요.'],
@@ -813,13 +847,13 @@ function detect({show,end,ctx,$}){
   if(a==='save')return save('탐정단로고.svg',badge())
   if(a[0]==='m')motif=i
   if(a[0]==='c')shade=i
-  if(a[0]==='p'){selected=i;const ok=i===examples[k][3];if(ok)points++;ctx.sound(ok?'hit':'lose')}
+  if(a[0]==='p'){selected=i;const ok=i===examples[k][3];if(ok)points++;progress(points,4);ctx.sound(ok?'hit':'lose')}
   if(a==='next'){selected=-1;if(++k===4)return end(points*25,'4개 자료에서 잘못된 정보 '+points+'개를 찾아냈어요.')}
   render()
  }}
 }
 
-function bingo({show,end,ctx}){
+function bingo({progress,show,end,ctx}){
  const groups=[
   ['매운 음식','추리 영화','아침 산책','놀이공원','노래방','비 오는 날','고양이','단체 여행','보드게임'],
   ['종이책','영상 편집','하늘 사진','악기 연주','일기 쓰기','방 꾸미기','라이브 공연','웹툰','댄스 챌린지'],
@@ -829,6 +863,7 @@ function bingo({show,end,ctx}){
  let first=[],picks=[],phase=0,topic=0,topicIndex=0
  const hits=()=>picks.filter(i=>first.includes(i))
  const wins=()=>lines.filter(line=>line.every(i=>hits().includes(i)))
+ const points=()=>50+hits().length*7+Math.min(15,wins().length*10)
  function render(){
   if(phase===1)return show('짝에게 화면을 넘겨주세요','선택한 칸은 가려졌어요.',focus('두 번째 참가자만 화면을 봐 주세요.')+row(cta('reveal','준비됐어요')))
   const final=phase===3,shared=hits()
@@ -846,14 +881,14 @@ function bingo({show,end,ctx}){
   if(a==='swap')topicIndex=(topicIndex+1)%hits().length
   if(a==='reveal')phase=2
   if(a==='next'){
-   if(phase===3)return end(50+hits().length*7+Math.min(15,wins().length*10),hits().length+'개의 공통 취향과 빙고 '+wins().length+'줄을 찾았어요.')
-   if(phase===0){first=[...picks];picks=[];phase=1}else{phase=3;ctx.sound('hit')}
+   if(phase===3)return end(points(),hits().length+'개의 공통 취향과 빙고 '+wins().length+'줄을 찾았어요.')
+   if(phase===0){first=[...picks];picks=[];phase=1;progress(1,2,50)}else{phase=3;progress(points(),100);ctx.sound('hit')}
   }
   render()
  }}
 }
 
-function empathy({show,end}){
+function empathy({progress,show,end}){
  const scenes=[
   ['준비한 발표가 뜻대로 되지 않았어요.',['조용히 옆에 있어 주기','같이 개선할 점 찾아보기','맛있는 간식 사 주기'],'속상할 때 먼저 듣고 싶은 말이 있나요?'],
   ['오랫동안 준비한 일에 드디어 성공했어요.',['모두 앞에서 축하하기','따로 보내는 축하 메시지','작은 선물 건네기'],'가장 기억에 남은 축하는 어떤 거였나요?'],
@@ -873,7 +908,7 @@ function empathy({show,end}){
  }
  render()
  return {click(a,i){
-  if(a[0]==='p'){if(!phase){pred=i;phase=1}else{answer=i;match+=Number(answer===pred);phase=3}}
+  if(a[0]==='p'){if(!phase){pred=i;phase=1}else{answer=i;match+=Number(answer===pred);phase=3;progress(k+1,3)}}
   if(a[0]==='g')theme=i
   if(a==='pass')phase=2
   if(a==='next'){phase=0;if(++k===3)return end(100,'세 상황 중 '+match+'번 마음이 통했어요. 서로의 차이도 기억해 주세요.')}
@@ -882,7 +917,7 @@ function empathy({show,end}){
 }
 
 
-function radio({show,$,loop,ping,stop,end}){
+function radio({progress,show,$,loop,ping,stop,end}){
  const messages=[
   ['달빛','처음으로 진행을 맡았어요. 떨리는 마음을 어떻게 다스릴까요?','긴장되는 건 그만큼 열심히 준비했다는 뜻이에요.'],
   ['단추','늘 말없이 준비물을 챙겨 주는 친구에게 고맙다고 전하고 싶어요.','그 마음을 직접 들으면 친구도 오래 기억할 거예요.'],
@@ -908,6 +943,7 @@ function radio({show,$,loop,ping,stop,end}){
  }
  const equalizer=()=>`<div class="cr-eq ${mode===1?'cr-air':''}">${each(36,i=>`<i style="--lag:-${i*0.153}s;--h:${20+Math.round(Math.abs(Math.sin(i*2.56))*70)}%"></i>`)}</div>`
  function render(){
+  progress(mode===2?3:mode===1?1+Number(fx.size>0):0,3)
   const alias=aliasName(),story=messages[k][1]
   const mixer=equalizer()+tag(mode===0?'방송 준비':mode===1?'ON AIR':'방송 종료')+'<div class="cr-sender">'+note('오늘의 사연 · '+esc(alias))+focus(esc(story)||'사연을 적어 주세요.')+'</div>'+(mode===1?row(btn('quiz',quiz===-1?'청취자 퀴즈 열기':quiz===0?'정답 공개':'퀴즈 닫기'))+(quiz===-1?'':focus(question[k][0]+(quiz===1?'<br>'+question[k][1]:''))):'')
   if(mode===2)return show('방송을 마쳤어요','오늘 전한 답장을 기억해 주세요.',split(mixer,focus(esc(answer))+row(btn('save','대본 저장'),cta('done','진행 완료'))))
@@ -938,7 +974,7 @@ function radio({show,$,loop,ping,stop,end}){
   render()
  }}
 }
-function duet({show,loop,stop,ping,end,$,ctx}){
+function duet({progress,show,loop,stop,ping,end,$,ctx}){
  let reactions=[],useClap=false,guess=['',''],revealed=false
  const mic=captureSession({ctx,show,$},()=>render())
  const cheerCard=()=>`<div class="cr-cheer">${tag('선택 활동')}${note('관객이 두 가수에게 차례로 박수를 보내요. 마이크로 3초씩 소리 크기만 비교하며 녹음이나 전송은 하지 않아요. 주변 소음의 영향을 받을 수 있어요.')}${reactions.map((v,i)=>`<p>${masks[i]} · ${v}점</p>`).join('')}${reactions.length<2?row(btn('clap','마이크로 '+masks[reactions.length]+' 응원 측정')):reactions[0]===reactions[1]?note('동점이에요. 직접 투표로 결정해 주세요.'):row(cta('clapwin','박수 점수로 우승 결정'))}</div>`
@@ -954,6 +990,9 @@ function duet({show,loop,stop,ping,end,$,ctx}){
  const cards=()=>`<div class="cr-duet">${each(2,i=>`<section>${face(i)}${mode===3?cta('v'+i,masks[i]+' 선택'):tag(masks[i]+(mode===5?' · '+votes[i]+(useClap?'점':'표'):''))}</section>`)}</div>`
  const winner=()=>masks[votes.indexOf(Math.max(...votes))]
  function render(){
+  if(mode===5)progress(1)
+  else if(mode>=3)progress(2+(turn/counts[max]),3)
+  else if(mode===2)progress(1,3)
   if(mode===0)return show('두 가수와 심사단','가수는 가면 이름을 하나씩 맡아요. 관객 앞에서 각자 부를 즉석 멜로디를 준비하세요.',cards()+note('심사할 관객 수')+group(counts.map(n=>n+'명'),'g',max)+row(cta('start','공연 시작')))
   if(mode===1||mode===2)return show(masks[mode-1]+'의 무대','한 줄에 네 박씩, 자유롭게 멜로디를 붙여 불러 주세요. 화면을 보면서 함께 박수를 쳐도 좋아요.',split(face(mode-1),`<div class="cr-verse">${verse[mode-1].map(s=>'<p>'+s+'</p>').join('')}</div>`+row(btn('beat',active?'반주 정지':'반주 재생'),cta('next',mode===1?'다음 가수':'관객 투표'))))
   if(mode===3)return show('심사단 '+(turn+1)+'번','더 인상 깊었던 가면을 선택하세요. 한 표를 누르면 바로 저장돼요.',cards()+(turn===0?cheerCard():''),(turn+1)+' / '+counts[max])

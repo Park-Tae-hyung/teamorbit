@@ -1472,13 +1472,15 @@ export function mount(ctx){
     const frozen=document.hidden||!!document.querySelector('dialog[open]')
     if(enabled()!==motionOn){motionOn=enabled();received=false;locked=false;motionHint()}
     if(!frozen&&(s.phase==='play'||s.phase==='ready'&&s.k==='kick')){
-      const n=Math.max(1,Math.ceil(elapsed*120))
+      const before=s.pts,n=Math.max(1,Math.ceil(elapsed*120))
       for(let i=0;i<n;i++){
         const brush=s.brush
         if(s.action>0){s.brush=true;s.action=Math.max(0,s.action-elapsed/n)}
         tick(s,elapsed/n)
         s.brush=brush
       }
+      // In a relay, each event contributes its share of the final average.
+      if(s.pts!==before)ctx.progress?.(Math.round(points.reduce((total,p)=>total+p,s.pts)/series.length))
       dirty=true
       if(s.phase==='result')update()
     }

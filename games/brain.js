@@ -391,6 +391,7 @@ export function mount(ctx){
  function gradeMemory(){
   const good=mem.answer.filter(x=>mem.selected.has(x)).length
   score+=good/mem.num;state='result';sound(good===mem.num?'win':'lose')
+  ctx.progress?.(point())
   show(title(good+' / '+mem.num+'칸 일치',good===mem.num?'완벽하게 기억했어요!':'노란 별은 놓친 칸, ×는 잘못 고른 칸이에요.')+grid()+advance())
  }
  function ask(item){
@@ -443,6 +444,7 @@ export function mount(ctx){
   if(id===80&&good)owned.add(spot)
   if(id===89){tiles[spot]=good?1:2;computer()}
   if(id===117)code=Number(q.a)
+  ctx.progress?.(point())
   sound(good?'win':'lose');question()
  }
  function play(){

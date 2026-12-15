@@ -158,7 +158,15 @@ const points=n=>Math.max(0,n);
 export function mount(ctx) {
   const {root,game,signal,sound,finish}=ctx;
   const {id,kind}=game;
-  let done=false, action=()=>{};
+  let done=false, action=()=>{}, lastScore=0;
+  const progress=score=>{
+    if(done||signal.aborted||!ctx.progress)return;
+    const value=Math.min(100,points(Math.round(score)));
+    if(value!==lastScore){lastScore=value;ctx.progress(value)}
+  };
+  // A starting budget of 100 is not a win. Credit solved objectives and
+  // subtract the same hint / error penalties as the actual completion score.
+  const earned=(cleared,total,budget)=>progress(100*cleared/total-(100-budget));
   const stage=document.createElement('div');
   stage.className='my-stage';
   root.replaceChildren(stage);
@@ -173,6 +181,7 @@ export function mount(ctx) {
   }
   const finishOnce=(score,report)=>{
     if(done||signal.aborted)return;
+    progress(score);
     done=true;clearInterval(trialTimer);
     finish(Math.min(100,Math.max(0,Math.round(score))),report);
   };
@@ -220,7 +229,7 @@ export function mount(ctx) {
     clearInterval(trialTimer);
     trial.hidden=true;
   };
-  const api={draw,stage,sound,id,game,sensors:ctx.sensors,finish:finishOnce,signal,completed,alive:()=>!done&&!signal.aborted};
+  const api={draw,stage,sound,id,game,sensors:ctx.sensors,finish:finishOnce,signal,completed,progress,earned,alive:()=>!done&&!signal.aborted};
   switch(kind) {
     case 'case':return investigate(api);
     case 'code':return decipher(api);
@@ -290,6 +299,8 @@ function investigate(api) {
   function render(){
     const selected=f.evidence[current], final=mode==='done', locked=mode==='lock';
     const analysis=mode==='analysis';
+    const required=f.lock?3:2;
+    api.earned(final?required:analysis?required-1:locked?1:0,required,pts);
     const cards=f.evidence.map(([icon,t],i)=>btn('see'+i,`${ic(icon,26)} <span>${t}</span> ${seen.has(i)?ic('Check',15):''}`,'my-file'+(i===current?' my-select':''))).join('');
     const memo=selected?`<div class="my-paper" key="${current}"><strong>${selected[2]}</strong><p>${selected[3]}</p></div>`:`<div class="my-cover">${ic(f.motif,60)} <b>조사할 단서를 골라 주세요.</b></div>`;
     const check=`<h3>${label}</h3><p class="my-lead">${query}</p>
@@ -335,11 +346,12 @@ function investigate(api) {
   });
   render();
 }
-function decipher({id,draw,sound,finish}){
+function decipher({id,draw,sound,finish,earned}){
   const [intro,icon,color,levels]=locks[id];
   let n=0, pts=100, val='', hint=false, msg='', letters;
   const failed=new Set();
   function finale(){
+    earned(n,levels.length+1,pts);
     if(id===105)return umbrella(draw,sound,finish,pts);
     const [label,task,options,right,clue,reward]=endLocks[id];
     const clues=id===81?[levels[1],levels[0],levels[2]]:levels;
@@ -361,6 +373,7 @@ function decipher({id,draw,sound,finish}){
   }
   function render(){
     const [title,text,task,code,tip]=levels[n];
+    earned(n,levels.length+1,pts);
     draw(`<div class="my-top">${badge(icon,`${n+1} / 3 · ${title}`)}${badge('Star',points(pts)+'점')}</div>
       ${meters(n+1)}<p class="my-lead">${intro}</p><section class="my-clue">${ic(icon,36)}<strong>${text}</strong><p>${task}</p></section>
       ${keypad(val,code,letters)}${msg}${hint?result(true,tip):btn('hint',ic('Lightbulb',17)+' 도움말 보기 (−5점)','my-hint')}`,act,color);
@@ -501,6 +514,7 @@ function grid(api){
   let feedback='밝게 빛나는 이웃 칸을 눌러 이동하세요.';
   function render(){
     const found=stars.filter((k,i)=>(1<<i)&got).length;
+    api.earned(found-Number(challenge>=0),stars.length+1,getScore());
     $('#my-stats').innerHTML=badge(icon,`${verb} ${found}/3 · ${count}걸음`);
     $('#my-points').innerHTML=badge('Star',getScore()+'점');
     $('#my-feedback').textContent=feedback;
@@ -754,6 +768,7 @@ function journey(api){
       return draw(`${badge('Compass','맞춤 여행 코스')}${info('어떤 여행을 떠날까요?','관심사를 고르면 어울리는 장소 세 곳을 이어 드려요.')}
         <div class="my-choices">${opts.map(([ico,t],i)=>btn('plan'+i,ic(ico,42)+t,'my-plan')).join('')}</div>`,act,'#9fcdff');
     }
+    api.earned(active*2+Number(arrived),route.length*2,pts);
     if(walk.blocked(active))return;
     const index=route[active];
     const [icon,title,clue,q,picks]=english?[places[index][0],...guides[index]]:places[index];
@@ -793,6 +808,7 @@ function treasure(api){
   let goals=land.slice(0,3), stage=0, opened=new Set(), pts=100, message='', extra=false;
   const dist=(x,y)=>Math.abs(x%5-y%5)+Math.abs(Math.floor(x/5)-Math.floor(y/5));
   function render(){
+    api.earned(stage,goals.length,pts);
     if(walk.blocked(stage))return;
     let n=goals[stage], origin=stage?goals[stage-1]:12;
     let dx=n%5-origin%5,dy=Math.floor(n/5)-Math.floor(origin/5);
@@ -834,6 +850,7 @@ function robot(api){
   const label=x=>names[x%6]+' · '+tags[Math.floor(x/6)];
   const piece=(x)=>`<span class="my-robot" style="--dye:${paints[x%6]}">${ic(hats[Math.floor(x/6)],15)}${ic('Bot',29)}</span>`;
   function setup(){
+    api.earned(round,5,pts);
     items=mix(Array.from({length:36},(_,i)=>i)).slice(0,12+round*6);
     target=mix(items)[0];cursor.reset();ink=null;
     seen.clear();
@@ -861,12 +878,13 @@ function robot(api){
     }
     if(seen.has(n))return;
     pts-=5;seen.add(n);sound('lose');
+    api.earned(round,5,pts);
     if(stage){stage.querySelector(`[data-k="${k}"]`).disabled=true;stage.querySelector('#my-rscore').innerHTML=badge('Star',points(pts)+'점')}
   }
   setup();
 }
 
-function blackout({id,draw,sound,finish,stage,signal,alive}){
+function blackout({id,draw,sound,finish,stage,signal,alive,progress}){
   const split=id===121;
   let market='',auctioned=false,played=false,deal='',log=[];
   const cpuBid=mix([3,6,9])[0], cpuSign=mix([0,1,2])[0];
@@ -911,6 +929,7 @@ function blackout({id,draw,sound,finish,stage,signal,alive}){
   }
 
   let budgets=[30,40,50], level=0, deadline=0, ticks, pattern=[], moves=[], solved=0, spare=0, hint=0, used=false;
+  const score=()=>solved*30+Math.min(10,Math.round(spare/(split?8:4)))-hint*3;
   const now=()=>performance.now();
   const left=()=>Math.max(0,Math.ceil((deadline-now())/1000));
   const toggled=n=>[n,n-3,n+3,n%3?n-1:-1,n%3!==2?n+1:-1].filter(i=>i>=0&&i<9);
@@ -952,12 +971,12 @@ function blackout({id,draw,sound,finish,stage,signal,alive}){
       if(!split&&level!==2)deadline+=15000;
     }else sound('lose');
     if(++level>=3||(!ok&&!split)){
-      const score=solved*30+Math.min(10,Math.round(spare/(split?8:4)))-hint*3;
-      return finish(score,`세 구역 중 ${solved}곳의 회로를 복구했어요. 남긴 시간은 ${spare}초예요.${split?'\n'+log.join(' / '):''}`);
+      return finish(score(),`세 구역 중 ${solved}곳의 회로를 복구했어요. 남긴 시간은 ${spare}초예요.${split?'\n'+log.join(' / '):''}`);
     }
     begin();
   }
   function render(){
+    progress(score());
     const banner=`<div class="my-top">${badge('Timer',`${'ABC'[level]}구역 · ${level+1}/3`)}<strong id="my-clock">${left()}초</strong></div>${meters(level+1)}`;
     if(market)return draw(banner+extraPanel(),act,'#ffdd84');
     draw(`${banner}
