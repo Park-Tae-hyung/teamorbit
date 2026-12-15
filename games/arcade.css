@@ -1,0 +1,97 @@
+.rush{width:100%;height:100%;min-height:294px;position:relative;background:#080c18;isolation:isolate;user-select:none;touch-action:none;font-variant-numeric:tabular-nums;overflow:hidden}
+.rushField,.rushField canvas,.rushField:after,.rushMenu{position:absolute;inset:0;height:100%;width:100%}
+.rushField{background:linear-gradient(0deg,#080c18 18%,transparent 52%),url(../assets/sky.webp) center -14vh/100% 92% no-repeat}
+.rushField:after{content:'';box-shadow:inset 0 0 120px #f42;opacity:var(--hit,0);pointer-events:none}
+.rushHUD,.rushCtrl{position:absolute;display:flex;align-items:center;justify-content:space-between;left:4%;width:92%;gap:5%;pointer-events:none;text-shadow:0 2px 12px #000}
+.rushHUD{top:5%;font-weight:800}
+.rushHUD>div{background:#061224c9;border:1px solid #82c3ff61;padding:10px 20px;border-radius:14px;min-width:92px}
+.rushHUD>div:last-child{display:flex;align-items:center;gap:12px}
+.rushHUD small{font-size:1rem;color:#ebf3ff;display:flex;justify-content:space-between}
+.rushScore{font:900 1.48rem Orbitron,sans-serif;color:#90daff;line-height:1.45}
+.rushShield{display:flex;gap:4px;padding:5px 0}.rushShield i{height:11px;width:22px;background:#56e8ff;transform:skew(-14deg);box-shadow:0 0 12px #31ceff99}
+.rushHUD .rushTrack{flex:1;max-width:460px}
+.rushTrack>div{margin:6px 0 4px;border-radius:4px;background:#ffffff28;overflow:hidden}
+.rushTrack i{width:0;height:5px;display:block;background:#69dcff;transition:width .22s}
+.rushCtrl{bottom:max(4%,env(safe-area-inset-bottom))}
+.rushCtrl button{pointer-events:auto;width:clamp(68px,8vw,112px);height:clamp(56px,9vh,86px);border-radius:18px;background:#0a162dc9;display:grid;place-items:center;border:1px solid #99cdffad;box-shadow:inset 0 0 25px #4888de55}
+.rushCtrl button:active{transform:scale(.94);background:#384ea3}
+.rushVelocity{padding:5px 16px;text-align:center;text-shadow:0 0 7px #0b0a22,0 2px 20px #04092f}
+.rushVelocity b{font:italic 900 clamp(1.65rem,3.4vw,3rem)/1.15 Orbitron,sans-serif}
+.rushVelocity small{font:900 .8rem Orbitron,sans-serif;letter-spacing:.1em;display:block;color:#a9e6ff}
+.rushPrompt,.rushBoost{position:absolute;top:27%;width:100%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(2.3rem,6vw,5.3rem);text-shadow:0 0 21px #00befe,0 2px 14px black}
+.rushBoost{font:900 clamp(1.4rem,3vw,2.5rem) Orbitron,Pretendard,sans-serif;text-shadow:0 2px 12px #031a3d;pointer-events:none}
+.rushMenu{background:linear-gradient(90deg,#0308149e,#09052030);display:grid;place-items:center;padding:12px;overflow:auto}
+.rushMenu>div{background:#090f22ed;backdrop-filter:blur(20px);padding:clamp(20px,4vw,36px);border-radius:24px;border:1px solid #91bdff63;box-shadow:0 22px 75px #090a22a8;max-width:458px;width:100%}
+.rushMenu small{font:900 .8rem Orbitron,sans-serif;letter-spacing:.12em;color:#87dcff}
+.rushMenu h2{font-size:2rem;margin:5px 0}.rushMenu p{margin:0;color:#c3cbe0}
+.rushOptions{display:flex;gap:10px;margin:22px 0}.rushOptions button{flex:1;padding:16px 6px;background:#1a2136;border-radius:15px;border:1px solid transparent;font-size:.91rem;color:#ccd3eb}.rushOptions b{display:block;font-size:1.14rem;color:#fff;margin-bottom:3px}.rushOptions button[aria-pressed=true]{border-color:#749bff;background:#283678}.rushMenu .primary{width:100%}
+@media(max-aspect-ratio:1/1){.rushField{background-size:cover,auto 80%;background-position:center,center -6vh}.rushHUD{gap:8px;top:2.5%}.rushHUD>div{padding:9px 12px;min-width:65px}.rushHUD small{font-size:.85rem}.rushShield i{width:15px}.rushHUD>div:last-child{gap:6px}.rushScore{font-size:1.1rem}}
+@media(max-height:540px){.rushHUD{top:8px}.rushHUD>div{padding:4px 12px}.rushMenu>div{padding:12px 21px}.rushMenu h2{font-size:1.32rem}.rushMenu p{font-size:.91rem}.rushOptions{margin:12px 0}.rushOptions button{padding:5px}.rushCtrl{bottom:8px}.rushVelocity{padding:0}.rushVelocity b{font-size:1.32rem}}
+.rush{touch-action:pan-y}
+.rush [hidden]{display:none!important}
+.rushField{touch-action:none}
+.rushMenu,.rushHandover{touch-action:pan-y;overscroll-behavior:contain;display:flex;align-items:flex-start;overflow:auto}
+.rushMenu>div,.rushHandover>section{margin:auto}
+.rushOptions{margin:18px 0 12px}
+.rushRelay{display:flex;align-items:center;gap:12px;background:#151e35;border:1px solid #8094cf42;border-radius:15px;padding:12px 15px;cursor:pointer;margin-bottom:15px}
+.rushRelay:has(input:checked){background:#123350;border-color:#62d9ff}
+.rushRelay input{width:22px;height:22px;accent-color:#6cebf6;margin:0;flex-shrink:0;cursor:pointer}
+.rushRelay b{font-size:1rem;font-weight:800}
+.rushRelay small{display:block;font:500 .9rem/1.44 Pretendard,sans-serif;letter-spacing:-.01em;color:#bdccef;margin-top:1px}
+.rushMenu .rushTiltHelp{font-size:.93rem;color:#8ce8fc;margin:0 0 14px;line-height:1.44}
+.rushTilt{position:absolute;top:calc(5% + 72px);left:4%;pointer-events:none;display:flex;gap:4px;align-items:center;background:#07132cd9;border:1px solid #99cdf44f;border-radius:10px;padding:7px 12px;color:#dcf4ff}
+.rushTilt small{margin-right:4px;font-size:.84rem;font-weight:770}
+.rushTilt i{height:5px;width:13px;background:#40506f;border-radius:5px}
+.rushTilt[data-lane="-1"] i:nth-of-type(1),.rushTilt[data-lane="0"] i:nth-of-type(2),.rushTilt[data-lane="1"] i:nth-of-type(3){background:#75faff;box-shadow:0 0 7px #02deffb3}
+.rushHandover{position:absolute;inset:0;z-index:4;padding:18px;background:linear-gradient(115deg,#03081bac,#070a1fb3);backdrop-filter:blur(7px)}
+.rushHandover section{position:relative;width:min(456px,100%);padding:clamp(19px,3vh,32px);background:radial-gradient(ellipse at 80% 0%,#3d54834d,transparent 64%),linear-gradient(147deg,#131e37,#070e22);border:1px solid #7298e68f;border-radius:24px;text-align:center;box-shadow:0 24px 76px #030610ad}
+.rushFlag{display:inline-flex;align-items:center;gap:8px;font-size:.93rem;font-weight:760;color:#89e3ff;letter-spacing:-.02em}
+.rushHandover h2{line-height:1.32;font-size:clamp(1.26rem,3vw,1.68rem);margin:8px 0;font-weight:850}
+.rushHandover p{margin:0 auto 18px;color:#cbd5e7;font-size:1rem;line-height:1.46;max-width:360px}
+.rushHandover .primary{width:100%;justify-content:center}
+.rushSymbols,.rushGuess{display:grid;gap:9px;margin:0 auto 18px}
+.rushSymbols{grid-template-columns:repeat(3,1fr);max-width:270px}
+.rushGuess{grid-template-columns:1fr 1fr;max-width:340px}
+.rushSymbols div,.rushGuess button{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:13px;background:linear-gradient(165deg,#253457,#121e37);border:1px solid #89aded36;box-shadow:inset 0 1px 0 #c0dcff14}
+.rushSymbols div{aspect-ratio:1.22}
+.rushGuess button{min-height:76px}
+.rushGuess button:hover:not(:disabled){border-color:#7bcafc;box-shadow:inset 0 0 16px #02b7fb43}
+.rushGuess button:disabled{opacity:.42}
+.rushGuess svg,.rushSymbols svg,.rushSolved svg{filter:drop-shadow(0 2px 8px #b9d6ff38)}
+.rushGuess strong{font-size:1rem;color:#f5faff}
+.rushRetry{color:#ffa9b2;font-size:.95rem;font-weight:650;margin-bottom:13px}
+.rushRetry:empty{display:none}
+.rushReview{width:100%;border:1px solid #6588bb70;color:#d8ecff;background:#26375a;border-radius:13px;font-weight:780;min-height:48px}
+.rushSolved{display:grid;place-items:center;width:94px;height:94px;margin:19px auto;border-radius:100%;border:1px solid #55f3f57a;box-shadow:0 0 36px #33e6ff26,inset 0 0 37px #25e9fd22}
+.rushSolved svg{width:54px;height:54px}
+@media(max-aspect-ratio:1/1){
+ .rushTilt{top:calc(2.5% + 64px);padding:5px 9px;gap:3px}
+ .rushTilt small{font-size:.8rem}
+ .rushTilt i{width:10px}
+}
+@media(max-width:420px){
+ .rushHandover,.rushMenu{padding:10px}
+ .rushHandover section{padding:18px}
+ .rushRelay{padding:10px 11px}
+ .rushGuess button{gap:5px}
+ .rushGuess svg,.rushSymbols svg{width:29px;height:29px}
+ .rushGuess strong{font-size:.92rem}
+ .rushHandover p{font-size:.96rem}
+}
+@media(max-height:540px){
+ .rushTilt{top:61px;padding:4px 9px}
+ .rushRelay{padding:8px 10px;margin-bottom:10px}
+ .rushOptions{margin:7px 0}
+ .rushMenu,.rushHandover{padding:7px}
+ .rushMenu .rushTiltHelp{font-size:.86rem;margin-bottom:5px}
+ .rushHandover section{padding:11px 18px}
+ .rushHandover h2{font-size:1.16rem;margin:1px 0}
+ .rushHandover p{max-width:400px;font-size:.9rem;margin:4px auto 9px}
+ .rushGuess,.rushSymbols{gap:5px;margin-bottom:9px}
+ .rushSymbols{max-width:185px}
+ .rushSymbols div{aspect-ratio:1.65}
+ .rushSymbols svg{width:24px;height:24px}
+ .rushGuess button{min-height:50px}
+ .rushSolved{width:58px;height:58px;margin:5px auto}
+ .rushSolved svg{width:31px;height:31px}
+}

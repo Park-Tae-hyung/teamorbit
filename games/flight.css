@@ -1,0 +1,88 @@
+.fl-bridge {
+ width:100%;height:100%; min-height:490px; display:grid;grid-template-rows:minmax(310px,1fr) auto;
+ color:#f7faff;background:#060d1c;letter-spacing:-.02em;user-select:none;
+}
+.fl-sky {
+ position:relative;isolation:isolate;overflow:hidden;cursor:crosshair;touch-action:none;
+ --fl-focus:#77efff;outline:none
+}
+.fl-sky.fl-lock {--fl-focus:#83ffbc}
+.fl-sky:focus-visible {outline:2px solid var(--fl-focus);outline-offset:-3px}
+.fl-sky:after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,#01061c99,transparent 17%,transparent 79%,#03072094),radial-gradient(ellipse at 50% 50%,transparent 48%,#02071e50 98%);
+}
+.fl-sky canvas {position:absolute;left:0;top:0;display:block;width:100%;height:100%;pointer-events:none}
+.fl-back {z-index:-2}
+.fl-view {z-index:-1}
+.fl-hud {
+ position:absolute;left:clamp(14px,3vw,46px);right:clamp(14px,3vw,46px);top:clamp(13px,3vh,30px);
+ display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(.96rem,2vw,1.25rem);
+ font-weight:780;text-shadow:0 2px 10px #08132a;z-index:1;pointer-events:none
+}
+.fl-phase:before {content:"";display:inline-block;width:14px;height:13px;border-left:4px solid #6ed9ff;border-right:4px solid #9880ff;margin-right:10px;transform:skew(-15deg)}
+.fl-clock {color:#d5e4fa;font-variant-numeric:tabular-nums}
+.fl-scope,.fl-aim {
+ position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;
+}
+.fl-scope {border:1px dashed var(--fl-focus);background:radial-gradient(closest-side,transparent 62%,#5899ff15);opacity:.99;transition:border-color .18s}
+.fl-scope i {position:absolute;inset:-2px;border-radius:50%;border:3px solid transparent;border-top-color:var(--fl-focus);clip-path:polygon(50% 50%,26% -5%,74% -5%)}
+.fl-scope i:nth-child(2){transform:rotate(90deg)}
+.fl-scope i:nth-child(3){transform:rotate(180deg)}
+.fl-scope i:nth-child(4){transform:rotate(270deg)}
+.fl-scope b {position:absolute;inset:33%;border-radius:50%;border:1.5px solid var(--fl-focus);box-shadow:0 0 12px #4edfff70,inset 0 0 12px #4edfff70}
+.fl-scope b:before,.fl-scope b:after {content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:2px;width:46%;background:var(--fl-focus)}
+.fl-scope b:after {transform:translate(-50%,-50%) rotate(90deg)}
+.fl-lock .fl-scope {border-style:solid;box-shadow:inset 0 0 22px #3aff956d,0 0 32px #57ffb047}
+.fl-lock .fl-scope b {opacity:0}
+.fl-aim {width:13px;height:13px;border:2px solid white;box-shadow:0 0 8px #74e0ff}
+.fl-caption {
+ position:absolute;bottom:clamp(13px,3vh,26px);left:50%;transform:translateX(-50%);padding:9px 19px;
+ max-width:calc(100% - 18px);width:max-content;font-size:clamp(.95rem,1.6vw,1.12rem);font-weight:680;text-align:center;
+ border-radius:30px;background:#040c22d4;border:1px solid #7acff657;color:var(--fl-focus);pointer-events:none;z-index:1
+}
+.fl-controls {
+ display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,80px);
+ padding:clamp(16px,3vh,26px) 16px max(clamp(16px,3vh,26px),env(safe-area-inset-bottom));
+ border-top:1px solid #759ed958;background:linear-gradient(#121d34,#080f22)
+}
+.fl-controls button {border:1px solid #98beef5c;color:#fff;border-radius:14px;touch-action:manipulation;font-weight:800}
+.fl-controls button:active:enabled {transform:scale(.965)}
+.fl-controls button:focus-visible {outline:2px solid #fff;outline-offset:4px}
+.fl-status {text-align:center;min-width:88px;display:grid;gap:2px;line-height:1.23}
+.fl-status span {font-size:.92rem;color:#abc4e7;font-weight:620}
+.fl-status strong {font-size:clamp(1.36rem,2.8vw,1.82rem);font-weight:800;font-variant-numeric:tabular-nums}
+.fl-status .fl-good {color:#7bffbd}
+.fl-throttle {display:flex;align-items:center;gap:12px}
+.fl-throttle button {min-width:56px;min-height:53px;background:linear-gradient(150deg,#415784,#253965);font-size:1.48rem}
+.fl-controls .fl-dock {font-size:1.1rem;min-height:54px;width:175px;background:linear-gradient(110deg,#8effc2,#67efed);color:#062434;box-shadow:0 4px 24px #63f6c23a}
+.fl-controls .fl-dock:disabled {opacity:1;background:#1c2c4b;color:#aabdd9;box-shadow:none;cursor:default}
+.fl-controls button:enabled:hover {filter:brightness(1.14)}
+@media (max-width:650px){
+ .fl-controls {display:grid;grid-template-columns:1fr auto;gap:14px 10px;padding:13px 14px max(13px,env(safe-area-inset-bottom))}
+ .fl-throttle {gap:5px}
+ .fl-throttle button {min-width:48px;min-height:48px}
+ .fl-status {min-width:78px}
+ .fl-controls .fl-dock {width:100%;min-height:47px;grid-column:1/-1}
+ .fl-caption {padding:8px 13px}
+}
+@media (max-height:500px) and (min-width:560px) {
+ .fl-bridge {min-height:295px;grid-template-rows:minmax(220px,1fr) auto}
+ .fl-controls {display:flex;gap:18px;padding:8px 14px}
+ .fl-throttle button {min-width:44px;min-height:44px}
+ .fl-controls .fl-dock {width:130px;min-height:44px}
+ .fl-caption {font-size:.9rem;bottom:8px;padding:6px 12px}
+}
+.fl-subhud {position:absolute;inset:clamp(50px,7.5vh,78px) clamp(12px,3vw,46px) auto;display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3}
+.fl-level {pointer-events:auto;font-size:.92rem;background:#0f1c36c7;border:1px solid #acd8ff50;padding:7px 13px;border-radius:12px;font-weight:700;color:#d2e4ff}
+.fl-level[aria-pressed=true] {background:#623fd9;border-color:#cdadff;color:white}
+.fl-total {color:#ffe29a;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 2px 9px #060922}
+.fl-pickup {position:absolute;width:clamp(26px,4vw,42px);transform:translate(-50%,-50%);pointer-events:none;transition:transform .4s,opacity .35s;filter:drop-shadow(0 0 13px #ffb03cd9)}
+.fl-pickup svg {width:100%;height:auto;animation:fl-float 1.9s ease-in-out infinite}
+.fl-pickup.fl-caught {transform:translate(-50%,-50%) scale(2);opacity:0}
+.fl-levelmark {position:absolute;bottom:16%;right:3%;width:38px;height:38px;border-radius:50%;pointer-events:none;border:1px solid #a2e6ffb0;background:#0b1936ad;display:grid;place-items:center}
+.fl-levelmark b {width:9px;height:9px;border-radius:50%;background:#90f9ff;box-shadow:0 0 7px #56fbff}
+.fl-scope b {inset:var(--aperture,33%)}
+@keyframes fl-float{0%,100%{transform:translateY(-2px) rotate(-9deg)}50%{transform:translateY(3px) rotate(7deg)}}
+@media(max-height:535px){.fl-subhud{top:10px;justify-content:center;gap:14px}.fl-level{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){.fl-pickup svg{animation:none}.fl-pickup{transition:none}}

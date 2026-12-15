@@ -1,0 +1,80 @@
+.rtShell{display:flex;align-items:center;justify-content:center;padding:clamp(12px,2.7vh,28px) 10px;min-height:100%;width:100%;text-align:center;color:#f9faff;word-break:keep-all;line-height:1.5}
+.rtGame{padding:clamp(15px,3vh,28px) clamp(12px,3vw,26px);width:min(100%,680px);background:radial-gradient(ellipse at 50% 92%,#5d438a42,transparent 60%),radial-gradient(ellipse at 10% 0,#19355d9c,transparent 55%),#090e1cf2;border:1px solid #8abeff38;border-radius:26px;box-shadow:0 20px 70px #01061777,inset 0 1px #ecfaff17;backdrop-filter:blur(16px)}
+.rtHead,.rtButtons{display:flex;align-items:center;gap:10px}
+.rtHead{font-size:1rem;justify-content:space-between;color:#acd9fc;font-weight:770;letter-spacing:-.025em;margin:0 2px;font-variant-numeric:tabular-nums}
+.rtHead b{color:#fff;font-size:1.07rem;font-weight:840}
+.rtButtons{justify-content:center;flex-wrap:wrap}
+.rtShell .rtAction{display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;gap:8px;background:linear-gradient(150deg,#283556,#1c2641);color:white;border:1px solid #aacedf3b;box-shadow:inset 0 1px 0 #fff2,0 4px 10px #01051055;border-radius:13px;padding:12px 17px;min-height:48px;font-size:1rem;font-weight:750;line-height:1.35;transition:transform .18s,border-color .18s;letter-spacing:-.02em}
+.rtShell .rtPrimary{color:#08132b;background:linear-gradient(120deg,#8dfafa,#68d0ff);font-weight:900;padding:12px 24px}
+.rtShell .rtAction:disabled{opacity:.48;cursor:default}
+.rtShell button:focus-visible{outline:3px solid #74f9ff;outline-offset:2px}
+@media(hover:hover){.rtShell .rtAction:not(:disabled):hover{border-color:#7eeafa;transform:translateY(-2px)}}
+.rtShell .rtAction:active:not(:disabled){transform:scale(.96)}
+.rdScene{--side:min(75vw,56vh,465px);isolation:isolate;position:relative;display:grid;place-items:center;width:100%;height:calc(var(--side)*.92 + 52px);perspective:1040px}
+.rdBoard{position:relative;width:var(--side);height:var(--side);transform:translateY(-2%) rotateX(37deg) rotateZ(-5deg);transform-style:preserve-3d;border-radius:6%;background:linear-gradient(140deg,#5373a6,#304463 30%,#141d33);box-shadow:0 3px 0 #acf6ff,0 6px 0 #3d73bf,0 14px 0 #19284b,0 17px 0 #4775a2,0 24px 31px #0009,0 0 105px #4227c948;outline:2px solid #7eb3fc57}
+.rdBoard .rdCell{position:absolute;display:block;border:0;margin:1%;width:18%;height:18%;padding:0;background:none;color:#6591b8;font-size:calc(var(--side)*.061);font-weight:850;transform-style:preserve-3d;touch-action:manipulation;outline-offset:1px;cursor:pointer}
+.rdCell .rdPad{position:absolute;display:grid;place-items:center;inset:0;background:linear-gradient(150deg,#15223f,#253552);border:1px solid #617ba463;border-radius:19%;box-shadow:inset 1px 2px 5px #090e2385,0 1px 0 #bddeff25;transition:background .25s,box-shadow .18s}
+.rdBoard .rdCell.rdOpen .rdPad{background:linear-gradient(150deg,#286781,#194668);color:#75f9ff;border-color:#89fcff;box-shadow:0 0 10px #50ffff33,inset 0 0 15px #67feff35}
+.rdBoard .rdStar .rdPad,.rdBoard .rdStar.rdOpen .rdPad{color:#ffdf6e;text-shadow:0 0 15px #ffbf3a8a}
+.rdBoard .rdGoal .rdPad{background:linear-gradient(145deg,#9153dd,#4f3287);color:#ffefff;text-shadow:0 0 14px #ffa5ff}
+.rdBoard .rdWall{cursor:default}
+.rdBoard .rdWall .rdPad{transform:translateZ(5px);background:repeating-linear-gradient(-45deg,#405376 0,#405376 8%,#324768 8% 16%);box-shadow:0 5px 0 #172441,inset 0 1px 2px #d3f1ff77,0 8px 12px #030c2788}
+.rdBoard .rdOpen.rdHint .rdPad{background:#8148d3;color:white;border-color:#ffc7ff;box-shadow:0 0 20px #c856ff}
+.rdBoard .rdUsed .rdPad{background:linear-gradient(165deg,#1b4d68,#203c62);border-color:#70e9f455}
+.rdBase{position:absolute;inset:0;transform:rotateZ(var(--dir));transform-style:preserve-3d;pointer-events:none}
+.rdStone{--thick:calc(var(--side)*.024);position:absolute;bottom:50%;left:23%;width:54%;height:114%;transform-style:preserve-3d;transform-origin:center bottom;transform:rotateX(-90deg);border-radius:11%;background:#819bc1;animation:rdPlace .21s ease-out}
+.rdFront,.rdSide,.rdStone:after,.rdStone:before{position:absolute;display:block}
+.rdFront{inset:0;background:linear-gradient(140deg,#fff,#d8ebff 73%,#abc9f3);box-shadow:inset 0 1px 2px #fff,inset -1px -2px 2px #6999c4;border-radius:10%;transform:translateZ(calc(var(--thick)*.5));display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:24% 9%}
+.rdStone:after,.rdStone:before{content:"";left:0;right:0;top:0;height:var(--thick);border-radius:20%;background:linear-gradient(#a0c0e3,white);transform:translateY(-50%) rotateX(90deg)}
+.rdStone:before{top:100%;background:#a0c4df}
+.rdSide{inset:0 auto 0 0;width:var(--thick);transform:translateX(-50%) rotateY(90deg);background:linear-gradient(#8eaad5,#506d97);border-radius:12%}
+.rdSide.rdBack{left:100%}
+.rdFront i{place-self:center;display:block;width:76%;aspect-ratio:1;border-radius:50%;box-shadow:inset 1px 1px 1px #0b1039;background:#27497e}
+.rdStart .rdFront,.rdStart .rdStone:after{background:linear-gradient(#c5fffd,#2cecf7)}
+.rdStar .rdFront,.rdStar .rdStone:after{background:linear-gradient(#fff2b5,#ffae45)}
+.rdGoal .rdFront,.rdGoal .rdStone:after{background:linear-gradient(#f0b6ff,#a47ffb)}
+.rdUsed .rdBase:after{content:"";position:absolute;left:22%;top:48%;height:42%;width:60%;background:linear-gradient(#0009,transparent);transform:skewX(20deg);filter:blur(2px)}
+.rdDrop .rdStone{animation:rdFall .35s cubic-bezier(.45,.09,.7,1.28) var(--delay) forwards}
+.rdDrop .rdBase:after{display:none}
+.rdTip{margin:0 auto 18px;font-size:1rem;font-weight:650;color:#e8edff}
+@keyframes rdPlace{from{transform:translateZ(8px) rotateX(-90deg)}to{transform:rotateX(-90deg)}}
+@keyframes rdFall{from{transform:rotateX(-90deg)}to{transform:rotateX(-16deg)}}
+.rtArc{max-width:550px;user-select:none;-webkit-user-select:none}
+.rtArc .rtHead{width:min(100%,57vh);margin:0 auto 14px}
+.rtArc .rtHealth{color:#ff7f9c;letter-spacing:.06em}
+.rtSky{position:relative;width:min(100%,57vh);margin:0 auto 18px;overflow:hidden;border:1px solid #9574ff92;border-radius:15px;box-shadow:0 0 27px #8f5cff40}
+.rtSky canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.rtOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;flex-direction:column;background:linear-gradient(0deg,#0b153466,#080b22bb);padding:14px}
+.rtOverlay[hidden]{display:none}
+.rtOverlay b{font-weight:950;font-size:clamp(1.6rem,4vw,2.6rem);color:#fff;text-shadow:3px 4px #603fec}
+.rtOverlay span{color:#ebe6ff;font-size:1rem}
+.rtArc .rtAction[data-retro=left],.rtArc .rtAction[data-retro=right]{min-width:25%;background:linear-gradient(115deg,#214a69,#423474)}
+@media(max-width:575px){
+.rtHead,.rtHead b{font-size:.93rem}
+.rtButtons{gap:8px}
+.rtGame:not(.rtArc) .rtAction{flex:1 0 45%;font-size:.93rem;padding:11px 9px}
+.rtArc .rtAction{padding:12px 10px;font-size:.95rem;min-width:0}
+.rdScene{--side:min(74vw,53vh)}
+.rdTip{font-size:.93rem}
+}
+@media(max-height:470px) and (orientation:landscape){
+.rtShell{padding:6px}
+.rtArc{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:5px 18px;padding:9px}
+.rtSky{grid-area:1/1/3/2;width:min(58vw,72vh);margin:0}
+.rtArc .rtHead,.rtArc .rtButtons{flex-direction:column;gap:6px;width:auto;margin:0}
+.rtArc .rtAction{padding:7px 11px;min-height:39px;width:100%}
+}
+.rdBoard .rdCell:disabled{opacity:1;cursor:default}
+.rdFront.rdRear{transform:translateZ(calc(var(--thick)*-.5)) rotateY(180deg);filter:brightness(.94)}
+.rdBoard .rdCell.rdStart .rdFront{background:linear-gradient(155deg,#daffff,#24e5f3)}
+.rtShell .rdMode{display:flex;justify-content:center}
+.rtShell .rdMode button{margin:12px auto 0;color:#9eefff;min-height:40px;font-size:.95rem;background:#60cdff0f;padding:7px 20px}
+.rtShell .rdPaint{display:flex;gap:9px}
+.rtShell .rdPaint button{width:clamp(19px,6vw,27px);height:clamp(19px,6vw,27px);border-radius:50%;box-shadow:inset 0 -3px 4px #3d4b8066;border:1px solid #fff8}
+.rtShell .rdPaint button[aria-pressed=true]{outline:2px solid #77faff;outline-offset:3px}
+.rtShell .rdFree .rdBase .rdFront,.rtShell .rdFree .rdStone:after{background:linear-gradient(150deg,white,var(--piece) 35%,color-mix(in srgb,var(--piece),#2b4880 25%))}
+.rtShell .rdGame{isolation:isolate}
+.rtShell .rtOverlay .rtAction[data-retro=skin]{min-height:35px;font-size:.92rem;padding:7px 17px;background:#352d5d}
+.rtShell .rtArc{background:linear-gradient(145deg,#2d2254f0,#080e1ef7 64%),url('../assets/cards/71.webp') center/cover}
+.rtSky:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 36px #020515aa;background:repeating-linear-gradient(0deg,#0b032217 0 1px,transparent 1px 3px)}
+@media(max-height:520px) or (max-width:400px){.rtShell .rtOverlay{gap:8px}.rtShell .rtOverlay b{font-size:1.4rem}}
