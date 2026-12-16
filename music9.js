@@ -1,11 +1,14 @@
 import {trackFor} from './tracks9.js?v=9'
-import {dropVoice,takeVoice,voiceOn,cancelOffer} from './vocal9.js?v=9'
+import {dropVoice,takeVoice,voiceOn,cancelOffer} from './vocal9.js?v=10'
 // Original stereo arrangements. The chart clock starts at the game gesture,
 // so decoding late does not push notes away from the on-screen beat.
 export function createMusic({getContext,muted}){
  const buffers=new Map()
  const file=name=>new URL(name+(name.startsWith('mix9')?'.mp3':'8.mp3'),import.meta.url).href
- let current,quiet=false
+ let current,quiet=false,away=false
+ const effects=new Set()
+ const silent=()=>quiet||muted()||document.hidden||away
+ const ready=c=>c===current&&!silent()&&!voiceOn()
  function load(ac,name){
   if(!buffers.has(name)){
    const task=fetch(file(name)).then(r=>{
@@ -19,10 +22,11 @@ export function createMusic({getContext,muted}){
   return buffers.get(name)
  }
  function preload(name){
+  if(silent())return
   const ac=getContext()
   if(ac)load(ac,name).catch(()=>{})
  }
- const level=c=>muted()||quiet||document.hidden?0:c.volume
+ const level=c=>ready(c)?c.volume:0
  function fade(c,to,sec){
   if(c.media){c.media.volume=to;c.media.muted=!to}
   if(!c.gain)return
@@ -30,19 +34,27 @@ export function createMusic({getContext,muted}){
   param.cancelScheduledValues(t);param.setValueAtTime(param.value,t)
   param.linearRampToValueAtTime(to,t+sec)
  }
- function retire(c){
+ function retire(c,immediate=false){
   if(!c)return
-  fade(c,0,.075)
-  if(c.node){try{c.node.stop(c.ac.currentTime+.09)}catch{}}
+  fade(c,0,immediate?0:.075)
+  if(c.node){
+   if(immediate)c.gain.disconnect()
+   try{c.node.stop(immediate?0:c.ac.currentTime+.09)}catch{}
+   c.node=c.gain=null
+  }
   c.media?.pause()
  }
- function stop(){dropVoice();retire(current);current=null;quiet=false}
+ function stopEffects(){
+  for(const src of effects){src.disconnect();try{src.stop()}catch{}}
+  effects.clear()
+ }
+ function stop(){dropVoice();stopEffects();retire(current,true);current=null;quiet=false}
  function clock(c){return Math.max(0,(performance.now()-c.anchor)/1000)}
  function cue(c){
-  if(c!==current||!c.buffer)return
+  if(!ready(c)||!c.buffer)return
   const {ac,buffer,loop}=c
   const seconds=clock(c)
-  if(!loop&&seconds>buffer.duration)return
+  if(!loop&&seconds>=buffer.duration)return
   const src=ac.createBufferSource(),gain=ac.createGain()
   src.buffer=buffer;src.loop=loop
   gain.gain.value=0;src.connect(gain);gain.connect(ac.destination)
@@ -51,19 +63,29 @@ export function createMusic({getContext,muted}){
   src.start(0,seconds%buffer.duration)
   fade(c,level(c),.045)
  }
+ function alignMedia(c){
+  const m=c.media
+  if(!ready(c)){m.pause();return false}
+  if(Number.isFinite(m.duration)&&m.duration>0){
+   const elapsed=clock(c)
+   if(!c.loop&&elapsed>=m.duration){m.pause();return false}
+   m.currentTime=elapsed%m.duration
+  }
+  return true
+ }
  async function start(c){
-  if(c.loading||c.node||c.media||muted())return
+  if(c.loading||c.node||c.media||!ready(c))return
   c.loading=true
   try{
    c.ac=getContext()
    if(!c.ac)throw new Error('no context')
-   c.buffer=await load(c.ac,c.name)
+   c.buffer??=await load(c.ac,c.name)
    cue(c)
   }catch{
-   if(c!==current)return
+   if(!ready(c))return
    const m=c.media=new Audio(file(c.name))
    m.loop=c.loop;m.muted=!level(c);m.volume=level(c)
-   m.onloadedmetadata=()=>{if(c===current&&m.duration)m.currentTime=clock(c)%m.duration}
+   m.onloadedmetadata=()=>alignMedia(c)
    m.play().catch(()=>{})
   }finally{c.loading=false}
  }
@@ -75,19 +97,22 @@ export function createMusic({getContext,muted}){
 
  }
  function sync(){
-  if(!current)return
-  if(voiceOn()){
-   if(muted()||quiet||document.hidden)dropVoice()
-   else return
+  // Release audio resources during microphone input and backgrounding.
+  // Retain the round clock so that unmuting stays aligned with play.
+  if(silent()){
+   if(voiceOn())dropVoice()
+   stopEffects();retire(current,true)
+   return
   }
+  if(!current||voiceOn())return
   fade(current,level(current),.06)
-  if(!muted()){
-   getContext()
-   if(current.media?.paused&&!current.media.ended)current.media.play().catch(()=>{})
-   start(current)
-  }
+  if(current.node)getContext()
+  else if(current.media?.paused&&alignMedia(current))current.media.play().catch(()=>{})
+  else start(current)
  }
  document.addEventListener('visibilitychange',sync)
+ window.addEventListener('pagehide',()=>{away=true;sync()})
+ window.addEventListener('pageshow',()=>{if(away){away=false;sync()}})
  function downbeat(){
   const c=current
   if(!c)return
@@ -97,13 +122,13 @@ export function createMusic({getContext,muted}){
  }
  function songTime(){
   const c=current
-  if(!c||quiet||muted())return null
+  if(!c||!ready(c))return null
   if(c.media&&!c.media.paused)return c.media.currentTime
   return c.node&&c.ac.state==='running'?c.ac.currentTime-c.start:null
  }
  let noise
  function fx(kind='tap',power=1){
-  if(quiet||muted()||document.hidden)return
+  if(silent())return
   const ac=getContext()
   if(!ac?.createBuffer)return
   if(!noise){
@@ -123,6 +148,8 @@ export function createMusic({getContext,muted}){
    gain.gain.linearRampToValueAtTime((boom?(j?.12:.75):hit||win?.14:.075)*power,t+.004)
    gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
    src.connect(f);f.connect(gain);gain.connect(ac.destination)
+   effects.add(src)
+   src.onended=()=>{effects.delete(src);src.disconnect();f.disconnect();gain.disconnect()}
    src.start(t,Math.random()*.22,duration)
   }
  }

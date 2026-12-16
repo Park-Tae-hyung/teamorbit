@@ -1,0 +1,74 @@
+#phoneCheck10{
+ --mint:#85f4d9;--muted:#b4c3e3;
+ color:#f8faff;background:radial-gradient(ellipse at 26% 0,#2b3667,transparent 57%),#111b31;
+ border:1px solid #485c8d;box-shadow:0 28px 86px #0008;
+ padding:clamp(14px,4.4vw,24px);border-radius:23px;margin:auto;
+ width:min(460px,94vw);max-width:none;max-height:92vh;max-height:92dvh;
+ overflow:auto;overscroll-behavior:contain;font:inherit;letter-spacing:-.025em
+}
+#phoneCheck10::backdrop{background:#030817d9;backdrop-filter:blur(4px)}
+#phoneCheck10 :is(header,.pcActions){display:flex;align-items:center;justify-content:space-between;gap:9px}
+#phoneCheck10 h2{margin:0;font-size:clamp(23px,6vw,29px);font-weight:880;line-height:1.2;letter-spacing:-.042em}
+#phoneCheck10 button{display:flex;align-items:center;justify-content:center;min-height:44px;gap:6px;background:#24395d;border:1px solid #46608b;border-radius:12px;font-size:15px;font-weight:770;line-height:1.2;color:white;touch-action:manipulation}
+#phoneCheck10 button:active:not(:disabled){filter:brightness(1.18)}
+#phoneCheck10 .pcClose{min-width:44px;border-radius:50%;background:#ffffff0b;border-color:#ffffff25}
+#phoneCheck10 .pcModes{display:grid;grid-template-columns:repeat(3,1fr);margin:15px 0 0;gap:4px;background:#090f22;border:1px solid #384977;border-radius:16px;padding:4px}
+#phoneCheck10 .pcModes button{color:#c9d7f2;background:none;border-color:transparent;font-size:14px;white-space:nowrap}
+#phoneCheck10 .pcModes button[aria-pressed=true]{color:#fff;background:linear-gradient(120deg,#445afa,#6952e8);border-color:#a598ff7d}
+#phoneCheck10 p{font-size:15px;line-height:1.45;color:#e5ecfc;margin:14px 0 12px}
+#phoneCheck10 .pcStage{
+ position:relative;isolation:isolate;overflow:hidden;border:1px solid #3b527f;border-radius:16px;
+ height:clamp(174px,29vh,240px);height:clamp(174px,29dvh,240px);
+ background:radial-gradient(ellipse at 52% -10%,#4853b254,transparent 72%),linear-gradient(35deg,#113453,#0a1030 55%,#2b2153)
+}
+#phoneCheck10 .pcStage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#adc8ff5e 1px,transparent 1.2px);background-size:18px 18px;mask-image:linear-gradient(160deg,transparent 6%,#000 55%,transparent 105%);z-index:-1}
+#phoneCheck10 .pcStar{
+ width:74px;height:74px;position:absolute;transform:translate(-50%,-50%);border-radius:50%;
+ background:linear-gradient(145deg,#594782,#2e4981);border:2px solid #ffe5ac;
+ box-shadow:0 0 0 6px #ffdf8c1f,0 0 28px #ffcf5c55,inset 0 0 16px #ffd98655
+}
+#phoneCheck10 .pcStar svg{filter:drop-shadow(0 0 8px #ffc51266);pointer-events:none}
+#phoneCheck10 .pcWin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mint);font-size:23px;font-weight:850}
+#phoneCheck10 .pcActions{margin-top:13px}
+#phoneCheck10 .pcActions b{color:var(--mint);font-size:17px;font-weight:830}
+#phoneCheck10 .pcActions button{flex:1;min-height:46px}
+#phoneCheck10 .pcActions .pcAgain{flex:0 0 46%}
+#phoneCheck10 :is(.pcEnable,.pcSpeak){color:#061c2a;background:linear-gradient(105deg,#86f9d7,#82deef);border-color:#b4ffeb}
+#phoneCheck10 :is(.pcRing,.pcRing i){position:absolute;display:grid;place-items:center;border-radius:50%}
+#phoneCheck10 .pcRing{
+ height:min(74%,174px);aspect-ratio:1;left:50%;top:44%;transform:translate(-50%,-50%);
+ border:1px solid #8897ff;box-shadow:0 0 22px #6470ff29,inset 0 0 20px #6470ff3d;
+ background:linear-gradient(#7f9dff66,#7f9dff66) center/1px 100% no-repeat,linear-gradient(90deg,#7f9dff66,#7f9dff66) center/100% 1px no-repeat
+}
+#phoneCheck10 .pcRing:before{content:"";width:52%;aspect-ratio:1;border:1px solid #8caeff6b;border-radius:50%}
+#phoneCheck10 .pcRing i{width:22%;aspect-ratio:1;left:39%;top:39%;box-shadow:0 0 22px #59ffea91;background:radial-gradient(circle at 32% 23%,#fff,#7bfed6 29%,#0fbaa9 63%,#145578);border:1px solid var(--mint)}
+#phoneCheck10 :is(.pcTilt,.pcShake){position:absolute;bottom:7px;font-size:13px;font-weight:750;color:var(--mint)}
+#phoneCheck10 .pcTilt{left:12px}
+#phoneCheck10 .pcShake{right:12px}
+#phoneCheck10 .pcVoice{display:grid;align-content:center;justify-items:center;gap:10px}
+#phoneCheck10 .pcBars{display:flex;align-items:center;justify-content:center;width:82%;height:clamp(95px,16vh,152px);gap:2%}
+#phoneCheck10 .pcBars i{display:block;flex:1;height:5%;border-radius:20px;background:linear-gradient(#ff92ee,#adacff 35%,#64e9f9 72%,#7affc9);box-shadow:0 0 10px #69ddff59}
+#phoneCheck10 .pcVoice strong{color:var(--mint);font-size:18px}
+#phoneCheck10 small{display:block;color:#daecff;font-size:14px;margin:11px 0 0;line-height:1.47}
+#phoneCheck10 footer{display:block;padding:0;border:0;font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+@media(max-width:355px){#phoneCheck10 .pcModes button{gap:3px;font-size:13px}}
+@media(max-height:580px){
+ #phoneCheck10{padding-block:10px}
+ #phoneCheck10 .pcModes,#phoneCheck10 .pcActions,#phoneCheck10 small,#phoneCheck10 footer{margin-top:7px}
+ #phoneCheck10 p{margin-block:8px;font-size:14px}
+}
+@media(max-height:450px){#phoneCheck10 header{position:sticky;top:-10px;z-index:1;background:#182543}}
+@media(min-width:550px) and (max-height:480px){
+ #phoneCheck10{width:min(94vw,750px);padding:12px 15px}
+ #phoneCheck10 header{position:static;background:none}
+ #phoneCheck10[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:6px;align-items:center}
+ #phoneCheck10 :is(header,.pcModes,p,.pcActions,small,footer){grid-column:1}
+ #phoneCheck10 section{display:contents}
+ #phoneCheck10 section[hidden]{display:none}
+ #phoneCheck10 .pcStage{grid-row:1/7;grid-column:2;height:100%;min-height:188px}
+ #phoneCheck10 :is(.pcModes,.pcActions,p,small,footer){margin:0}
+ #phoneCheck10 .pcModes button{font-size:13px;gap:3px}
+ #phoneCheck10 h2{font-size:23px}
+ #phoneCheck10 :is(p,small,footer){font-size:13px}
+ #phoneCheck10 .pcBars{height:140px}
+}

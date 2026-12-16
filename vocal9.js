@@ -62,4 +62,6 @@ export function offer(g,start,anchor,unmute,stopPreview,teacher=false){
   d.showModal()
  }
 }
+// The chooser may already be playing before a round has a music session.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dropVoice()})
 window.addEventListener('pagehide',dropVoice)

@@ -42,12 +42,16 @@ export function tally(s,progress=null){
   const avg=g.sum/g.count
   g.points=s.method==='rank'?((g.n||g.sum>0)?entered.length-entered.filter(x=>x.sum*g.count>g.sum*x.count).length:0):s.method==='avg'?Math.round(avg*10)/10:g.sum
  }
- for(const g of groups)g.total=Math.round(10*(s.total[g.i]+(s.phase==='play'?g.points:0)))/10
+ for(const g of groups){
+  g.total=Math.round(10*(s.total[g.i]+(s.phase==='play'?g.points:0)))/10
+  // A confirmed zero counts. Registration and live previews alone do not.
+  g.submitted=g.count>0&&(g.n>0||s.history.some(round=>round.sent[g.i]>0))
+ }
  return groups
 }
 export function order(s){
- const rows=tally(s).sort((a,b)=>(+!!b.count)-(+!!a.count)||b.total-a.total||a.i-b.i)
- for(const r of rows)r.rank=r.count?1+rows.filter(x=>x.count&&x.total>r.total).length:0
+ const rows=tally(s).sort((a,b)=>Number(b.submitted)-Number(a.submitted)||(+!!b.count)-(+!!a.count)||b.total-a.total||a.i-b.i)
+ for(const r of rows)r.rank=r.submitted?1+rows.filter(x=>x.submitted&&x.total>r.total).length:0
  return rows
 }
 export function start(s){
@@ -66,6 +70,7 @@ export function finish(s){
 }
 export function report(s,game){
  const safe=t=>'"'+String(t).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"'
- const table=[['차전','종목',...s.teams],...s.history.map((r,i)=>[i+1,game(r.id).title,...r.points]),['총점',methods[s.method][0],...s.total],['순위','',...tally(s).map(g=>order(s).find(x=>g.i===x.i).rank||'미참가')]]
+ const ranks=order(s).sort((a,b)=>a.i-b.i).map(g=>g.rank||(g.count?'미제출':'미참가'))
+ const table=[['차전','종목',...s.teams],...s.history.map((r,i)=>[i+1,game(r.id).title,...r.points]),['총점',methods[s.method][0],...s.total],['순위','',...ranks]]
  return '\ufeff'+table.map(r=>r.map(safe).join(',')).join('\r\n')
 }

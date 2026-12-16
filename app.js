@@ -1,9 +1,9 @@
 import {tracks} from './tracks9.js?v=9'
-import {offer} from './vocal9.js?v=9'
-import {createMusic} from './music9.js?v=9'
-import {games,byId,categories,editions,programOf} from './catalog8.js?v=9.1'
-import {events} from './league.js?v=9'
-import {devices,phone,phoneInfo} from './devices.js?v=9'
+import {offer} from './vocal9.js?v=10'
+import {createMusic} from './music9.js?v=10'
+import {games,byId,categories,editions,programOf} from './catalog8.js?v=10'
+import {events} from './league.js?v=10'
+import {devices,phone,phoneInfo} from './devices.js?v=10'
 import {icon} from './assets/icons.js'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const esc=t=>String(t??'').replace(/[<>&"']/g,v=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[v]))
@@ -376,7 +376,7 @@ window.addEventListener('hashchange',deepLink)
 deepLink()
 
 let livePlaying=false,liveReturn=()=>{}
-import {rooms} from './room.js?v=9'
+import {rooms} from './room.js?v=10'
 rooms({$,esc,byId,games,editions,sync,music,vocalOffer,teams:()=>state.teams,setup,phoneInfo,refresh:()=>phone.refresh(),
  play(g,opts,back){
   course=null;runningEpisode=false;liveReturn=back;livePlaying=true

@@ -1,5 +1,5 @@
 import * as sports from './stadium9.js?v=9'
-import * as arcade from './arcade9.js?v=9.1'
+import * as arcade from './arcade9.js?v=10'
 import * as retro from './pixel9.js?v=9'
 import * as flight from './flight9.js?v=9'
 import {cloth,mount as clothRun} from './cloth9.js?v=9'
@@ -10,9 +10,9 @@ import * as moves from './motion8.js?v=9'
 import * as stadium from './sports8.js?v=9'
 import * as pad from './pad8.js?v=9'
 import {duels} from './duels.js?v=9'
-import {devices} from './devices.js?v=9'
+import {devices} from './devices.js?v=10'
 import {cover} from './art8.js?v=9'
-import {events} from './league.js?v=9'
+import {events} from './league.js?v=10'
 import {trackFor,titles} from './tracks9.js?v=9'
 
 const modules=[

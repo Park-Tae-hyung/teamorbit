@@ -1,4 +1,4 @@
-import {motionSession} from './motion.js?v=9'
+import {motionSession} from './motion.js?v=10'
 import {icon} from './assets/icons.js'
 const $=s=>document.querySelector(s)
 export const devices={}

@@ -126,7 +126,7 @@ export function mount({root,signal,finish,progress,sound,muted,sensors}){
   if(e.key==='ArrowRight'||e.code==='KeyD'){e.preventDefault();turn(1)}
   if(e.key===' '&&started){e.preventDefault();pause(!paused)}
  },{signal})
- document.addEventListener('visibilitychange',()=>{last=undefined;if(document.hidden)pause(true)},{signal})
+ document.addEventListener('visibilitychange',()=>{last=undefined;if(document.hidden){if(ctx)ctx.g.gain.value=0;pause(true)}},{signal})
  let sx=0;field.onpointerdown=e=>{sx=e.clientX;field.setPointerCapture?.(e.pointerId)}
  field.onpointerup=e=>turn(Math.abs(e.clientX-sx)>18?Math.sign(e.clientX-sx):Math.sign(e.clientX-field.clientWidth*.5))
  const opts=[...$('Options').children]

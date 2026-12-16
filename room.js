@@ -1,5 +1,9 @@
-import {race,results,championship} from './stage7.js?v=9'
-import {events,methods,template,tally,order,start,finish,report} from './league.js?v=9'
+import {openCheck,closeCheck} from './phoneCheck10.js?v=10'
+import {reviewPanel} from './review10.js?v=10'
+const capacity=160
+const practice='<button type="button" class="lrPractice"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="2" width="16" height="28" rx="4"/><path d="M14 26h4M3 10Q0 16 3 22M29 10Q32 16 29 22M16 9l1.6 3.6 3.9.5-2.9 2.6.8 4-3.4-2-3.4 2 .8-4-2.9-2.6 3.9-.5Z"/></svg><span>휴대폰 연습실<small>터치 · 기울기 · 흔들기 · 마이크</small></span><i aria-hidden="true">›</i></button>'
+import {race,results,championship} from './stage7.js?v=10'
+import {events,methods,template,tally,order,start,finish,report} from './league.js?v=10'
 // Host-authoritative rounds. QR keys stay in the URL fragment.
 const enc=new TextEncoder(),dec=new TextDecoder()
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
@@ -63,7 +67,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
  const game=id=>byId(id)
  const root=document.createElement('section')
  root.id='liveRoom';root.hidden=true;document.body.append(root)
- const base=location.origin+location.pathname+'?v=9'
+ const base=location.origin+location.pathname+'?v=10'
  const btn=(id,s,cl='')=>'<button type="button" class="'+cl+'" id="lr'+id+'">'+s+'</button>'
  const art=id=>'<img src="'+game(id).art+'" alt="">'
  const notice='실명 대신 팀 이름과 참가 번호를 사용합니다. EMQX·HiveMQ 공개 중계망에 암호화한 경기 정보를 보냅니다. 초대 링크는 참가자에게만 보여 주세요.'
@@ -71,7 +75,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
  const ring=i=>'<i style="background:'+colors[i]+'"></i>'
  let clean=()=>{}
  function hide(){
-  clean();clean=()=>{};root.hidden=true;root.replaceChildren();$('#lobby').hidden=false;history.replaceState(null,'',base);window.scrollTo(0,0)
+  closeCheck();clean();clean=()=>{};root.hidden=true;root.replaceChildren();$('#lobby').hidden=false;history.replaceState(null,'',base);window.scrollTo(0,0)
  }
  function show(body){
   root.classList.remove('r7Host','r7Show')
@@ -127,7 +131,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     '<div class="lrSources">'+btn('Scan','QR 스캔','lrMain')+btn('Photo','QR 사진 선택')+'</div>'+
     '<input hidden type="file" id="lrFile" accept="image/*" aria-label="QR 사진">'+
     '<div role="status" aria-live="polite" id="lrScanNote">QR 사진은 이 기기에서만 읽어요.</div>'+
-    '<form id="lrByLink"><label for="lrInviteLink">초대 링크로 입장</label>'+
+    practice+'<form id="lrByLink"><label for="lrInviteLink">초대 링크로 입장</label>'+
     '<div><input type="text" id="lrInviteLink" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="초대 링크를 붙여넣으세요">'+
     '<button type="submit">입장</button></div><div role="alert" id="lrLinkError"></div></form></div></section>')
   const scan=$('#lrScan'),file=$('#lrFile'),lens=$('#lrLens'),note=$('#lrScanNote'),link=$('#lrInviteLink'),warning=$('#lrLinkError')
@@ -169,7 +173,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
   function cancel(){
    reset();status('카메라를 멈췄어요. 다시 스캔할 수 있어요.')
   }
-  clean=()=>{reset();window.removeEventListener('pagehide',cancel)}
+  clean=()=>{closeCheck();reset();window.removeEventListener('pagehide',cancel)}
   window.addEventListener('pagehide',cancel)
   on('Scan',async()=>{
    if(!lens.hidden)return cancel()
@@ -204,6 +208,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     if(token===request)accept(text)
    }catch{if(token===request)status('사진을 읽지 못했어요. 초대 링크로 입장해 주세요.',true)}
   }
+  root.querySelector('.lrPractice').onclick=()=>{cancel();openCheck()}
   link.oninput=()=>{warning.textContent=''}
   $('#lrByLink').onsubmit=e=>{e.preventDefault();accept(link.value,true)}
  }
@@ -289,6 +294,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
   const pid=H?null:b64(await crypto.subtle.digest('SHA-256',enc.encode(me.id))).slice(0,18)
   let s=H?config:null,online=0,seen=0,playing=false,closed=false,net,dirty,qrTeam=-1,last='',tick,seq=-1,invite='',celebrated=false
   const previews=new Map()
+  let review,flush,refreshRetry=0
   let meter,track=null,announced=-1,stopCeremony=()=>{},stamp=0
   // Volatile progress is only sent to the host. It cannot acknowledge a
   // submission, enter the history, or override a confirmed result.
@@ -306,9 +312,32 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     const {priv,pub,secret,...view}=s
     return net.send(view)
    }
-   if(me.choice!==null)return net.send({id:me.id,choice:me.choice,round:me.round,score:me.score})
+   if(me.choice!==null&&(mine()||!s||s.phase==='wait'&&players().length<capacity))return net.send({id:me.id,choice:me.choice,round:me.round,score:me.score})
   }
-  function publish(){save();draw();if(!dirty)dirty=setTimeout(()=>{dirty=0;send()},120)}
+  function broadcastSoon(){
+   if(!dirty)dirty=setTimeout(()=>{dirty=0;send()},120)
+  }
+  function publish(immediate=false){
+   clearTimeout(flush);flush=null
+   save();draw();review?.update()
+   if(immediate){clearTimeout(dirty);dirty=null;send()}
+   else broadcastSoon()
+  }
+  // Reduce repeated DOM writes when a whole class joins or submits together.
+  // The in-memory roster and confirmed scores always update immediately.
+  function batch(){
+   if(!flush)flush=setTimeout(()=>{if(!closed)publish()},60)
+  }
+  function checkpoint(){if(H&&!closed)save()}
+  window.addEventListener('pagehide',checkpoint)
+  function retry(){
+   if(closed||H||!online||!s||s.phase!=='play'||me.round!==s.round||me.score==null||!mine()||mine().score!=null)return
+   const now=Date.now()
+   if(now-refreshRetry<800)return
+   refreshRetry=now;send()
+   const b=$('#lrRetry')
+   if(b){b.textContent='다시 보냈어요';setTimeout(()=>{if(b.isConnected)b.textContent='점수 다시 보내기'},1200)}
+  }
   async function receive(o){
    if(!o||closed)return
    if(H){
@@ -317,10 +346,13 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
     if(closed||s.phase==='end')return
     let m=s.members[player]
     if(!m){
-     if(s.phase!=='wait'||players().length>=160)return
+     if(s.phase!=='wait'||players().length>=capacity)return
      const counts=s.teams.map((_,i)=>players().filter(x=>x.t===i).length)
      m=s.members[player]={n:players().length+1,t:o.choice===-1?counts.indexOf(Math.min(...counts)):o.choice}
-     publish()
+     batch()
+    }else if(o.stamp==null&&((s.phase==='wait'&&o.round==null)||(s.phase==='play'&&o.round===s.round&&m.score!=null&&o.score===m.score))){
+     // A returning player may have missed the most recent confirmation.
+     broadcastSoon()
     }
     if(s.phase==='play'&&m.score==null&&o.round===s.round&&Number.isSafeInteger(o.stamp)){
      if(o.stamp<=(previews.get(player)?.stamp??0))return
@@ -329,14 +361,15 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
      return
     }
     if(s.phase==='play'&&m.score==null&&o.round===s.round&&Number.isInteger(o.score)&&o.score>=0&&o.score<=100){
-     m.score=o.score;previews.delete(player);publish()
+     m.score=o.score;previews.delete(player);batch()
     }
    }else{
     if(!Number.isSafeInteger(o.seq)||o.seq<=seq)return
     seq=o.seq;seen=Date.now()
-    const reset=s&&(o.round!==s.round||o.phase!=='play')
+    const reset=s?.phase==='play'&&(o.round!==s.round||o.phase!=='play')
+    if(o.phase!=='wait')closeCheck()
     s=o
-    if((reset||mine()?.score!=null)&&playing)stop()
+    if(reset||(mine()?.score!=null&&playing))stop()
     if(mine()?.score!=null&&me.round===s.round){me.records[s.game]=Math.max(me.records[s.game]||0,mine().score);save()}
     draw()
    }
@@ -353,7 +386,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    const ok=online&&(H||age()<15000)
    el.textContent=ok?'● 연결됨':online?'교사 신호 대기 중':'연결 중 · 지연되면 Wi-Fi 또는 데이터 연결을 확인하세요'
    el.style.color=ok?'#6eefd3':'#ffcb85'
-   for(let id of ['lrStart','lrPlay','lrJoin','lrFinish'])if($('#'+id))$('#'+id).disabled=!ok||(id==='lrStart'&&(!players().length||!s.plan[s.round]))
+   for(let id of ['lrStart','lrPlay','lrJoin','lrFinish','lrRetry'])if($('#'+id))$('#'+id).disabled=!ok||(id==='lrStart'&&(!players().length||!s.plan[s.round]))
   }
   function ranks(){
    const rows=order(s),wait=s.phase==='wait',live=s.phase==='play'
@@ -361,7 +394,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    const max=Math.max(1,...rows.map(x=>x.total))
    return '<div class="lrow"><h3>'+(wait?'참가 현황':s.phase==='end'?'최종 순위':'누적 순위')+'</h3><small>'+players().length+'명 참가</small></div>'+
     (wait?'':'<p class="lsub">'+s.round+'차전　'+sent+' / '+players().length+'명 제출'+(sent===players().length?' · 전원 완료':'')+'</p>')+
-    rows.map(r=>'<div data-place="'+r.rank+'" class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+ring(r.i)+(wait?'':(r.rank?r.rank+'위　':'') )+esc(r.name)+'</b><span>'+(wait?'':r.n+' / ')+r.count+'명</span>'+(wait?'':'<strong>'+(r.count?r.total+'점':'미참가')+'</strong>')+'<u style="--c:'+colors[r.i]+';width:'+(wait?0:r.total/max*100)+'%"></u></div>').join('')+
+    rows.map(r=>'<div data-place="'+r.rank+'" class="lrRank '+(mine()?.t===r.i?'lrMine':'')+'"><b>'+ring(r.i)+(wait?'':(r.rank?r.rank+'위　':'') )+esc(r.name)+'</b><span>'+(wait?'':r.n+' / ')+r.count+'명</span>'+(wait?'':'<strong>'+(r.rank?r.total+'점':r.count?(live?'대기':'미제출'):'미참가')+'</strong>')+'<u style="--c:'+colors[r.i]+';width:'+(wait?0:r.total/max*100)+'%"></u></div>').join('')+
     '<small>'+methods[s.method][0]+' · '+(wait?'첫 경기 시작 전 모든 팀의 인원을 확인하세요.':live?'제출된 점수 기준입니다.':'미제출은 0점입니다.')+'</small>'
   }
   function records(){
@@ -383,7 +416,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
   function planEditor(){
    const ev=events[s.event]
    return '<small>경기 편성</small><h2>행사와 종목 선택</h2><div class="lSettings"><label>행사 유형<select id="lrEvent">'+events.map((e,i)=>'<option value="'+i+'" '+(s.event===i?'selected':'')+'>'+e.name+'</option>').join('')+'</select></label><label>득점 방식<select id="lrMethod">'+Object.entries(methods).map(([k,m])=>'<option value="'+k+'" '+(s.method===k?'selected':'')+'>'+m[0]+'</option>').join('')+'</select></label></div>'+
-    '<small id="lrHow">'+methods[s.method][1]+'</small><div class="lrow lrRounds"><b>경기 수</b>'+[3,5,7,10].map(n=>'<button data-count="'+n+'" aria-pressed="'+(s.plan.length===n)+'">'+n+'</button>').join('')+'<select id="lrLength" aria-label="경기 수">'+Array.from({length:27},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===s.plan.length?'selected':'')+'>'+(i+1)+'차전</option>').join('')+'</select></div>'+
+    '<small id="lrHow">'+methods[s.method][1]+'</small><div class="lrow lrRounds"><b>경기 수</b>'+[3,5,7,10].map(n=>'<button data-count="'+n+'" aria-pressed="'+(s.plan.length===n)+'">'+n+'</button>').join('')+'<select id="lrLength" aria-label="경기 수">'+Array.from({length:ev.ids.length},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===s.plan.length?'selected':'')+'>'+(i+1)+'차전</option>').join('')+'</select></div>'+
     '<div class="lrow"><b>'+ev.desc+'</b>'+btn('Shuffle','무작위')+btn('Reset','추천 복원')+'</div>'+slots(0)+btn('Start','1차전 시작　→','lrMain')+'<small>종목을 누르면 교체할 수 있어요. 한 게임을 여러 차전에 지정해도 됩니다.</small>'
   }
   function slots(from){
@@ -442,22 +475,23 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    on('Start',()=>{
     if(!online||!players().length)return
     if(s.phase==='wait'&&tally(s).some(x=>!x.count)&&!confirm('빈 팀은 순위에서 제외됩니다. 첫 경기를 시작하면 신규 입장이 닫힙니다. 시작할까요?'))return
-    if(start(s)){previews.clear();sound('tap');publish();scrollTo(0,0)}
+    if(start(s)){previews.clear();sound('tap');publish(true);scrollTo(0,0)}
    })
   }
   function student(g){
    if(!mine()){
     if(s.phase!=='wait')return '<h2>신규 입장이 마감됐어요</h2><p>등록한 휴대폰의 같은 브라우저에서 처음 받은 초대 링크를 다시 열어 주세요.</p>'
-    if(me.choice!=null)return '<h2>입장 확인 중</h2><p>자동으로 다시 요청하고 있습니다. 최대 160명까지 등록됩니다.</p>'
+    if(players().length>=capacity)return '<h2>방 정원이 찼어요</h2><p>이 방에는 '+capacity+'명이 등록되어 있어요. 처음 입장한 기기와 브라우저에서 다시 접속하거나 선생님에게 알려 주세요.</p>'
+    if(me.choice!=null)return '<h2>입장 확인 중</h2><p>자동으로 다시 요청하고 있습니다. 최대 '+capacity+'명까지 등록됩니다.</p>'
     if(preferred>=s.teams.length)return '<p>유효하지 않은 팀입니다. QR을 다시 확인하세요.</p>'
     return '<h2>참가할 팀을 선택하세요</h2><select id="lrTeam" aria-label="참가 팀">'+(preferred<0?'<option value="-1">인원이 적은 팀으로 자동 배정</option>':'')+s.teams.map((t,i)=>preferred<0||preferred===i?'<option value="'+i+'">'+esc(t)+'</option>':'').join('')+'</select>'+btn('Join','팀 입장','lrMain')+'<small>'+notice+'</small>'
    }
    let body='<h2>'+ring(mine().t)+esc(s.teams[mine().t])+' · '+mine().n+'번</h2>'
-   if(s.phase==='wait')return body+'<p>입장 완료! 선생님이 경기를 열면 시작 버튼이 표시됩니다. 이 탭을 유지하세요.</p>'+agenda()+'<small>'+methods[s.method][1]+'</small>'
+   if(s.phase==='wait')return body+'<p>입장 완료! 선생님이 경기를 열면 시작 버튼이 표시됩니다. 이 탭을 유지하세요.</p>'+practice+agenda()+'<small>'+methods[s.method][1]+'</small>'
    body+='<div class="lrMatch">'+art(g.id)+'<b>'+esc(g.title)+'</b></div>'
    if(mine().score!=null)body+='<h2>'+mine().score+'점 · 제출 완료</h2>'
    else if(s.phase!=='play')body+='<p>이번 차전 미제출</p>'
-   else if(me.round===s.round&&me.score!=null)body+='<p>'+me.score+'점 전송 중 · 연결되면 자동으로 다시 보냅니다.</p>'
+   else if(me.round===s.round&&me.score!=null)body+='<p role="status">'+me.score+'점 전송 중 · 교사 화면에서 확인될 때까지 자동으로 다시 보냅니다. 이 탭을 유지하세요.</p>'+btn('Retry','점수 다시 보내기')
    else return body+'<ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+phoneInfo(g.id)+btn('Play','게임 시작','lrMain')
    return body+'<small>다음 경기 안내를 기다려 주세요.</small>'
   }
@@ -465,7 +499,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    if(closed||playing)return
    status()
    if(!s)return
-   const signature=[s.phase,s.round,!!mine(),me?.choice,mine()?.score,me?.score,s.event,s.method,s.plan.join(',')].join(':')
+   const signature=[s.phase,s.round,!!mine(),!H&&!mine()&&players().length>=capacity,me?.choice,mine()?.score,me?.score,s.event,s.method,s.plan.join(',')].join(':')
    if(last===signature){
     if(track){if(players().every(m=>m.score!=null))track.update()}
     else if(s.phase==='wait'||s.phase==='play')$('#lrRanks').innerHTML=ranks()
@@ -490,11 +524,15 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
      next='<div class="r7Next">'+art(nextGame.id)+'<div><small>다음 경기 · '+(s.round+1)+'차전</small><b>'+esc(nextGame.title)+'</b></div>'+
       (H?btn('Start',(s.round+1)+'차전 시작　→','lrMain'):'<span>선생님의 시작 신호를 기다려 주세요.</span>')+'</div>'
      if(H)after='<details class="r7Edit"><summary>남은 경기 편성 변경</summary><div class="lrow"><b>남은 경기</b>'+btn('Shuffle','남은 종목 무작위')+'</div>'+slots(s.round)+'</details>'
-     else if(mine())body+='<p>'+ring(mine().t)+esc(s.teams[mine().t])+' · '+mine().n+'번　'+(mine().score==null?'미제출':'내 점수 '+mine().score+'점')+'</p>'
+    }
+    if(!H&&mine()){
+     const m=mine()
+     const info=m.score==null?(me.round===s.round&&me.score!=null?'마감 전 점수 전송이 완료되지 않았어요. 선생님께 알려 주세요.':'미제출'):'<b>'+m.score+'점 제출 완료</b>'
+     body+='<p class="rvMine'+(m.score==null?' missing':'')+'">'+ring(m.t)+esc(s.teams[m.t])+' · '+m.n+'번　'+info+'</p>'
     }
    }else if(H){
     if(waiting)body=planEditor()
-    else body='<details><summary>경기 방법</summary><ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol></details>'+btn('Finish',s.round===s.plan.length?'마지막 차전 마감 · 우승 발표':'이번 차전 마감 · 순위 공개','lrMain')
+    else body='<details><summary>경기 방법</summary><ol>'+g.rules.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol></details><div class="rvAction">'+btn('Pending','제출 현황')+btn('Finish',s.round===s.plan.length?'마지막 차전 마감 · 우승 발표':'이번 차전 마감 · 순위 공개','lrMain')+'</div>'
    }else body=student(g)
    $('#lrNext').innerHTML=next
    $('#lrContent').innerHTML=body
@@ -511,10 +549,20 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    }
    if(H&&waiting)qrEvents()
    if(H&&!live&&!ended)planEvents()
-   on('Finish',()=>{
-    if(players().some(m=>m.score==null)&&!confirm('아직 제출하지 않은 학생의 진행 점수는 0점으로 처리됩니다. 이번 차전을 마감할까요?'))return
-    if(finish(s)){previews.clear();publish();scrollTo(0,0)}
-   })
+   function complete(){
+    if(!H||!online||closed)return
+    if(finish(s)){review?.destroy();review=null;previews.clear();publish(true);scrollTo(0,0)}
+   }
+   function inspect(){
+    if(!H||closed||s.phase!=='play')return
+    review?.destroy()
+    review=reviewPanel({root,s,previews,colors,esc,complete,online:()=>!!online})
+   }
+   on('Pending',inspect)
+   on('Finish',()=>players().some(m=>m.score==null)?inspect():complete())
+   on('Retry',retry)
+   const check=root.querySelector('.lrPractice')
+   if(check)check.onclick=openCheck
    on('Join',()=>{me.choice=+$('#lrTeam').value;sound();save();send();draw()})
    if($('#lrPlay')){
     if(!H&&!playing){music.prepare(g);vocalOffer(g,$('#lrPlay'))}
@@ -536,7 +584,7 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
       finish(score){
        if(!playing||s.round!==round||s.phase!=='play')return
        clearInterval(meter)
-       me.round=round;me.score=score;save();send();queueMicrotask(()=>{if(playing)stop()})
+       me.round=round;me.score=score;refreshRetry=0;save();retry();queueMicrotask(()=>{if(playing)stop()})
       }
      },()=>{
       clearInterval(meter)
@@ -568,20 +616,28 @@ export function rooms({$,esc,byId,games,editions,sync,music,teams,play,stop,phon
    }
    hide()
   })
-  const resume=()=>{if(!document.hidden){send();status()}}
+  const resume=()=>{if(!document.hidden){send();status()}else checkpoint()}
   document.addEventListener('visibilitychange',resume)
-  clean=()=>{closed=true;track?.stop();stopCeremony();music.stop();clearInterval(meter);clearInterval(tick);clearTimeout(dirty);document.removeEventListener('visibilitychange',resume);net?.close();stop()}
+  clean=()=>{closed=true;review?.destroy();closeCheck();clearTimeout(flush);window.removeEventListener('pagehide',checkpoint);track?.stop();stopCeremony();music.stop();clearInterval(meter);clearInterval(tick);clearTimeout(dirty);document.removeEventListener('visibilitychange',resume);net?.close();stop()}
   net=connect(key,priv,verify,topic,H,receive,n=>{online=n;status();if(n)send()})
   draw()
-  tick=setInterval(()=>{status();if(H||!mine()||age()>12000||(s.phase==='play'&&me.round===s.round&&mine()?.score==null))send()},H?3800:3200)
+  let lastHello=Date.now()
+  tick=setInterval(()=>{
+   status()
+   if(H){send();return}
+   if(playing)return
+   if(s?.phase==='play'&&mine()?.score==null&&me.round===s.round){retry();return}
+   if((!mine()||age()>12000)&&Date.now()-lastHello>=3200){lastHello=Date.now();send()}
+  },H?3800:1250)
  }
- window.addEventListener('hashchange',()=>{if(/^#(teacher|student|preview|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
+ window.addEventListener('hashchange',()=>{if(/^#(teacher|student|practice|preview|join=|host=)/.test(location.hash)||!root.hidden)location.reload()})
  const join=location.hash.match(invitePattern)
  const host=location.hash.match(/^#host=([\w-]{12})$/)
  if(join)enterRoom(join)
  else if(host&&read(host[1]))run(read(host[1]),host[1]).catch(error)
  else if(location.hash==='#teacher')home()
  else if(location.hash==='#student')guest()
+ else if(location.hash==='#practice'){guest();openCheck()}
  else if(location.hash==='#preview')rehearsal()
  else if(/^#(join|host)=/.test(location.hash))error()
 }

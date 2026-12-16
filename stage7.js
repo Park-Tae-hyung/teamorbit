@@ -1,4 +1,4 @@
-import {methods,tally,order} from './league.js?v=8'
+import {methods,tally,order} from './league.js?v=10'
 import {fireworks} from './fireworks7.js?v=8'
 import {cup} from './cup7.js?v=8'
 
@@ -18,8 +18,11 @@ const rocket=`<svg class="r7Ship" viewBox="0 0 104 62" fill="none" aria-hidden="
  <path d="M29 26v10" stroke="#fffffc" stroke-width="4" stroke-linecap="round"/></svg>`
 
 function sort(rows,field){
- rows=rows.filter(r=>r.count).sort((a,b)=>b[field]-a[field]||a.i-b.i)
- for(const row of rows)row.pos=1+rows.filter(r=>r[field]>row[field]).length
+ // Keep every registered team on screen. Pending scores can rank during play,
+ // but a team with no submission has no place on a closed round's podium.
+ const eligible=r=>r.n>0||r.playing>0||(field==='total'&&r.submitted)
+ rows=rows.filter(r=>r.count).sort((a,b)=>Number(eligible(b))-Number(eligible(a))||b[field]-a[field]||a.i-b.i)
+ for(const row of rows)row.pos=eligible(row)?1+rows.filter(r=>eligible(r)&&r[field]>row[field]).length:0
  return rows
 }
 
@@ -81,7 +84,7 @@ export function race(el,{s,g,colors,esc,previews}){
    lane.classList.toggle('r7Long',value>=10000);lane.style.order=i;lane.dataset.points=r.points;lane.dataset.total=r.total
    lane.style.setProperty('--dist',100*Math.min(1,value/max)+'%')
    lane.classList.toggle('r7Lead',leading&&r.pos===1)
-   set(no,leading?String(r.pos)+'위':'–')
+   set(no,leading&&r.pos?String(r.pos)+'위':'–')
    set(sub,r.n+' / '+r.count+'명 제출')
    set(other,metric==='points'?'누적 '+fmt(r.total)+'점':'이번 경기 '+fmt(r.points)+'점')
    item.from=item.shown;item.to=value
@@ -132,13 +135,13 @@ export function race(el,{s,g,colors,esc,previews}){
 export function results(s,g,colors,esc,myTeam){
  const match=s.history[s.history.length-1]
  if(!match)return ''
- const rows=sort(tally(s).map(r=>({...r,points:match.points[r.i]})),'points')
+ const rows=sort(tally(s).map(r=>({...r,n:match.sent[r.i],points:match.points[r.i]})),'points')
  const valid=match.sent.some(n=>n>0)
  return `<div class="r7Results">
   <div class="r7Cap">ROUND ${digits(s.round)}　 /　 ${esc(g.title)}</div>
   <h2>${s.round}차전 순위</h2>
   ${valid?rows.map((row,i)=>`<div data-place="${row.pos}" class="r7Standing ${row.i===myTeam?'lrMine':''}" style="--team:${colors[row.i]};--delay:${.06*i}s">
-   <strong>${row.pos}위</strong><b>${esc(row.name)}</b><span>${fmt(row.points)}점</span>
+   <strong>${row.pos?row.pos+'위':'미제출'}</strong><b>${esc(row.name)}</b><span>${fmt(row.points)}점</span>
   </div>`).join(''):'<p>제출된 결과가 없어 순위를 매기지 않았어요.</p>'}
   <small>${methods[s.method][0]} · ${match.sent.reduce((x,y)=>x+y,0)}명 제출</small></div>`
 }

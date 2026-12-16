@@ -1,0 +1,55 @@
+#liveRoom .lrPractice{
+ display:flex;align-items:center;gap:12px;width:100%;border-radius:14px;margin:16px 0 4px;
+ text-align:left;line-height:1.35;padding:13px 14px;color:#f2f7ff;background:linear-gradient(118deg,#203747,#202444);
+ border:1px solid #426383;font-size:16px;font-weight:775;word-break:keep-all
+}
+.lrPractice svg{width:29px;stroke:#80f6da;stroke-width:1.8;fill:none;flex:none;stroke-linecap:round;stroke-linejoin:round}
+#liveRoom .lrPractice small{display:block;font-size:13px;margin-top:3px;color:#c2d0ec;font-weight:530}
+.lrPractice i{margin-left:auto;color:#a7ffea;font:26px/1 system-ui}
+#liveRoom #lrReview{background:linear-gradient(145deg,#172946,#10182c 55%);color:#f6f9ff;border:1px solid #43567a;box-shadow:0 26px 85px #0008;padding:clamp(14px,3.4vw,26px);border-radius:24px;width:min(94vw,590px);max-width:none;max-height:94dvh;margin:auto;overscroll-behavior:contain}
+#lrReview::backdrop{background:#030714cd;backdrop-filter:blur(5px)}
+#lrReview[open]{display:flex;flex-direction:column;gap:10px}
+#lrReview header,#lrReview .rvProgress,#rvList section>div,#lrReview footer>div{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+#liveRoom #lrReview header small{color:#89fce4;font-weight:810}
+#liveRoom #lrReview h2{font-size:clamp(21px,5.7vw,29px);margin:3px 0}
+#liveRoom #lrBack{width:40px;height:40px;line-height:1;font-size:22px;border-radius:50%;padding:0}
+#lrReview progress{height:8px;min-height:8px;appearance:none;background:#334163;width:100%;border:0;border-radius:12px;overflow:hidden}
+#lrReview progress::-webkit-progress-bar{background:#334163}
+#lrReview progress::-webkit-progress-value{background:linear-gradient(90deg,#5094ff,#78ffcf);border-radius:9px;transition:width .3s}
+#lrReview progress::-moz-progress-bar{background:#78ffcf}
+#rvCount{font-size:18px;color:#8bf7d6}
+#rvWaiting{font-size:14px;color:#f8df99}
+#rvList{min-height:80px;overflow:auto;max-height:45dvh;overscroll-behavior:contain;scrollbar-width:thin}
+#rvList section{padding:13px 12px;border-radius:12px;background:#0a14275e;margin:5px 0;border-left:4px solid var(--team)}
+#rvList b{color:var(--team);overflow-wrap:anywhere}
+#rvList section div+div{justify-content:flex-start;margin-top:9px;gap:6px}
+#rvList span{color:#fff2ce;padding:4px 9px;font-size:14px;font-weight:680;border-radius:8px;background:#413132}
+#rvList .rvActive{color:#abe3ff;background:#143455}
+.rvAll{text-align:center;margin:20px auto;font-weight:750}
+.rvAll strong{display:block;font-size:30px;color:#84fdd2}
+#liveRoom #lrReview p{font-size:14px;line-height:1.45;color:#d3dcf7;margin:0 0 12px;word-break:keep-all}
+#liveRoom #lrReview footer{display:block;margin:5px 0 0;padding:14px 0 0;border-top:1px solid #35425e}
+#liveRoom #lrReview footer button{flex:1;white-space:nowrap;font-size:15px;min-height:48px}
+#liveRoom #lrConfirmEnd{flex:1.45;color:#03182a;background:#78f3d8}
+#liveRoom #lrPending{background:#182747;color:#bfdbff;font-size:15px;min-height:46px}
+#liveRoom .rvAction{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#liveRoom #lrRetry{font-size:15px;padding:8px 14px;margin:6px 0 12px}
+#liveRoom .rvMine{border:1px solid #384e76;border-radius:14px;background:#192745;padding:11px 14px;color:#d5e6ff;font-weight:700;font-size:16px}
+#liveRoom .rvMine b{color:#83f8d9}
+#liveRoom .rvMine.missing{color:#ffdda6}
+#liveRoom #lrReview *:focus-visible{outline:3px solid #87f8e2;outline-offset:-3px}
+@media(max-width:650px){
+ #liveRoom .rvAction{width:100%;justify-content:stretch}
+ #liveRoom .rvAction button{flex-grow:1!important;font-size:14px!important;padding:10px!important}
+ #liveRoom #lrReview footer button{padding:10px 8px;font-size:14px}
+ #liveRoom #lrReview footer>div{display:grid;grid-template-columns:1fr 1.55fr}
+ #liveRoom #lrReview footer p{font-size:13px}
+ #liveRoom #rvWaiting{font-size:13px}
+}
+@media(max-height:480px){
+ #liveRoom #lrReview{display:block;overflow-y:auto}
+ #liveRoom #lrReview:not([open]){display:none}
+ #rvList{max-height:36dvh}
+}
